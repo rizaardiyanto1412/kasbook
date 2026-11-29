@@ -30,6 +30,22 @@ export function money(n) {
   if (i >= 0 && parts[i + 1] && parts[i + 1].type !== "literal") parts.splice(i + 1, 0, { value: " " });
   return parts.map((p) => p.value).join("").replace(/\u00a0/g, " ").replace(/^-(\D+?) /, "$1 -");
 }
+/** Digits after the point for any currency code (0 for IDR, JPY…; 2 for USD). */
+export function digitsOf(code) {
+  if (NO_CENTS.has(code)) return 0;
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits; } catch { return 2; }
+}
+/** money() in another currency than the book's (welcome demo, setup preview). Same "Rp 45.000" spacing. */
+export function moneyIn(n, code) {
+  let f;
+  const d = digitsOf(code);
+  try { f = new Intl.NumberFormat(undefined, { style: "currency", currency: code, currencyDisplay: "narrowSymbol", minimumFractionDigits: d, maximumFractionDigits: d }); }
+  catch { return num(n); }
+  const parts = f.formatToParts(Math.round((n || 0) * 100) / 100);
+  const i = parts.findIndex((p) => p.type === "currency");
+  if (i >= 0 && parts[i + 1] && parts[i + 1].type !== "literal") parts.splice(i + 1, 0, { value: " " });
+  return parts.map((p) => p.value).join("").replace(/ /g, " ").replace(/^-(\D+?) /, "$1 -");
+}
 /** "1,234.50" without the symbol (dense places like the calendar). */
 export const num = (n) => fmtNum.format(Math.round((n || 0) * 100) / 100);
 /** Compact number for tight calendar cells: 1,234 / 12.3k */

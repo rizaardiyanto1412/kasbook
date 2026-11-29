@@ -5,8 +5,9 @@
 set -e
 cd "$(dirname "$0")/.."
 ./scripts/generate.sh
-DEVICE="${DEVICE:-$(xcrun devicectl list devices --hide-default-columns --columns Identifier --columns Model --hide-headers 2>/dev/null \
-  | awk '$0 !~ /simulated/ && /iPhone/ { print $1; exit }')}"
+# Physical iPhones only: the list also shows simulators.
+DEVICE="${DEVICE:-$(xcrun devicectl list devices 2>/dev/null \
+  | awk '/ physical/ && /iPhone/ { for (i = 1; i <= NF; i++) if ($i ~ /^[0-9A-F]+-[0-9A-F]+/) { print $i; exit } }')}"
 [ -n "$DEVICE" ] || { echo "No iPhone found. Connect it with a cable (or join the same Wi-Fi once paired)."; exit 1; }
 # Optional: sign with an App Store Connect API key instead of an Apple ID in Xcode > Settings > Accounts.
 #   ASC_KEY_DIR   folder with AuthKey_<id>.p8, key-id and issuer-id (default: ~/.apple-signing/account)

@@ -56,6 +56,8 @@ final class AppModel {
     private(set) var token: String
     /// The email of the password login, when signed in with one.
     private(set) var email: String
+    /// A new account still has the setup steps to see (currency, balances, tips). Survives an app restart.
+    var onboarding = UserDefaults.standard.bool(forKey: "onboardingPending")
 
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -132,6 +134,8 @@ final class AppModel {
         let e = email.trimmingCharacters(in: .whitespaces)
         let session = try await c.register(email: e, password: password)
         adopt(server: c.baseURL.absoluteString, token: session, email: e.lowercased())
+        onboarding = true
+        UserDefaults.standard.set(true, forKey: "onboardingPending")
     }
 
     /// The sign-in status of the signed-in user (their own `hasPassword` and `email`).
@@ -178,6 +182,7 @@ final class AppModel {
         let old = client
         if let old, old.token.hasPrefix("s_") { Task { try? await old.logout() } }
         pollTask?.cancel()
+        finishOnboarding()
         token = ""
         Keychain.write(Self.tokenAccount, "")
         snapshot = Snapshot(serverURL: serverURL)
@@ -185,6 +190,11 @@ final class AppModel {
         connection = .signedOut
         errorMessage = message
         try? FileManager.default.removeItem(at: Self.cacheURL)
+    }
+
+    func finishOnboarding() {
+        onboarding = false
+        UserDefaults.standard.removeObject(forKey: "onboardingPending")
     }
 
     /// Sets or changes the password login. Other devices are signed out; this one stays signed in.

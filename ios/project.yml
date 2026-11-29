@@ -63,3 +63,5 @@ schemes:
       environmentVariables:
         TEST_SERVER: $(TEST_SERVER)
         TEST_TOKEN: $(TEST_TOKEN)
+        SHOT_DIR: $(SHOT_DIR)
+        CHECK_DEFAULT_SERVER: $(CHECK_DEFAULT_SERVER)

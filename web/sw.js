@@ -2,12 +2,12 @@
 // API traffic (/api, /mcp) is never intercepted or cached: responses are
 // authenticated and the app keeps its own local data cache instead.
 
-const VERSION = "mb-shell-v16";
+const VERSION = "mb-shell-v18";
 const SHELL = [
   "/", "/index.html", "/styles.css", "/manifest.webmanifest",
   "/js/app.js", "/js/api.js", "/js/store.js", "/js/format.js", "/js/ui.js", "/js/components.js",
-  "/js/importer.js", "/js/mmbak.js", "/js/motion.js",
-  "/js/views/trans.js", "/js/views/stats.js", "/js/views/accounts.js", "/js/views/more.js", "/js/views/entry.js",
+  "/js/importer.js", "/js/mmbak.js", "/js/motion.js", "/js/onboard.js",
+  "/js/views/trans.js", "/js/views/stats.js", "/js/views/accounts.js", "/js/views/more.js", "/js/views/entry.js", "/js/views/setup.js",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
 ];
 

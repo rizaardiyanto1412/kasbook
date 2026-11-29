@@ -31,6 +31,10 @@ export const icons = {
   book: svg('<path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14.5a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M5 17.5A1.5 1.5 0 0 1 6.5 16H19"/><path d="M9 7.5h6.5M9 10.5h6.5"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.8l1.6.3.5 2.2 1.5.7 1.9-1.2 1.3 1 1 1.3-1.2 1.9.7 1.5 2.2.5.3 1.6-.3 1.6-2.2.5-.7 1.5 1.2 1.9-1 1.3-1.3 1-1.9-1.2-1.5.7-.5 2.2-1.6.3-1.6-.3-.5-2.2-1.5-.7-1.9 1.2-1.3-1-1-1.3 1.2-1.9-.7-1.5-2.2-.5L2.8 12l.3-1.6 2.2-.5.7-1.5-1.2-1.9 1-1.3 1.3-1 1.9 1.2 1.5-.7.5-2.2z"/>').replace('stroke-width="1.9"', 'stroke-width="1.5"'),
   accounts: svg('<ellipse cx="9" cy="7" rx="6" ry="2.6"/><path d="M3 7v4c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V7"/><path d="M9 13.6v3.8c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6v-4c0-1.4-2.7-2.6-6-2.6"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
+  cash: svg('<rect x="3" y="6.5" width="18" height="11" rx="1.8"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
+  bank: svg('<path d="M4 9.5L12 5l8 4.5z"/><path d="M6 10v6.5M10 10v6.5M14 10v6.5M18 10v6.5M4 19.5h16"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
+  card: svg('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M6.5 14.5h4"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
+  owe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8.5M8.5 12.5L12 16l3.5-3.5"/>').replace('stroke-width="1.9"', 'stroke-width="1.6"'),
   more: svg('<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>'),
   cal: (d) => `<svg class="tab-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9h17M8 3v3M16 3v3" stroke-linecap="round"/><text x="12" y="18.2" text-anchor="middle" stroke="none">${d}</text></svg>`,
 };

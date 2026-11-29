@@ -6,7 +6,7 @@ import { clearCache, accounts, budgetStatus, categoryTree, currentPeriod, db, gr
 import { currencySymbol, esc, fractionDigits, money, monthLabel, parseAmount, addMonths } from "../format.js";
 import { confirmSheet, icons, monthSwitcher, openSheet, pageHeader, promptSheet, pushPage, toast } from "../ui.js";
 
-const CURRENCIES = ["USD", "EUR", "GBP", "JPY", "KRW", "CNY", "IDR", "INR", "SGD", "MYR", "THB", "PHP", "VND", "TWD", "HKD", "AUD", "NZD", "CAD", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "TRY", "AED", "SAR", "ILS", "ZAR", "BRL", "MXN", "ARS", "CLP", "COP"];
+export const CURRENCIES = ["USD", "EUR", "GBP", "JPY", "KRW", "CNY", "IDR", "INR", "SGD", "MYR", "THB", "PHP", "VND", "TWD", "HKD", "AUD", "NZD", "CAD", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "TRY", "AED", "SAR", "ILS", "ZAR", "BRL", "MXN", "ARS", "CLP", "COP"];
 const EMOJI = ["🍜", "🍔", "☕", "🍺", "🛒", "🚖", "🚌", "⛽", "🚗", "✈️", "🏠", "💡", "📱", "💻", "🧥", "👟", "💄", "💊", "🧘", "🏋️", "🎬", "🎮", "🎵", "📚", "📙", "🎁", "🐶", "👶", "👫", "🎉", "💼", "💰", "💵", "🥇", "📈", "🏦", "💳", "🧾", "🔧", "🧹", "🪑", "🖼️", "✂️", "🏥", "📦", "❤️", "⭐", "🌱"];
 const chev = icons.chev.replace("<svg", '<svg class="chev"');
 

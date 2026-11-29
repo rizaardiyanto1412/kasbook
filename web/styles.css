@@ -31,6 +31,14 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   /* categorical chart slots (validated reference palette, fixed order) */
   --line-w: .5px;
+  --accent-soft: #6a6ef0;  /* top of the accent gradient on onboarding buttons */
+  --ai: #b13fcb;
+  --pressed: #eeeefc;      /* accent-tinted fill behind small icons */
+  --rounded: ui-rounded, "SF Pro Rounded", var(--font);
+  /* aurora mesh, 3 × 3 from the top left (same as the iPhone app) */
+  --au1: #5d61e6; --au2: #4b4fd6; --au3: #5a3ed0;
+  --au4: #8387fb; --au5: #7465f2; --au6: #4b4fd6;
+  --au7: #a7b0ff; --au8: #8f7cff; --au9: #676bef;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -56,6 +64,12 @@
     --sat: #8d90ff;
     --sun: #ff6b70;
     --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    --accent-soft: #8d90fa;
+    --ai: #d67ff0;
+    --pressed: #26284a;
+    --au1: #23256e; --au2: #2b2d8a; --au3: #34217a;
+    --au4: #3439a8; --au5: #4a3dba; --au6: #272a86;
+    --au7: #3d40bf; --au8: #5a47c9; --au9: #2f3299;
    }
 }
 
@@ -461,13 +475,156 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .backup .seg { margin: 12px 0 4px; }
 
 /* ---------- login ---------- */
-.login { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--safe-top) + 24px) 28px calc(var(--safe-bottom) + 24px); background: var(--bg); }
-.login .logo { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 16px; display: block; box-shadow: 0 8px 22px rgba(240, 84, 79, .3); }
-.login h1 { text-align: center; font-size: 28px; margin: 0 0 6px; }
+#app.auth { background: var(--bg); }
+.login { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--safe-top) + 24px) 28px calc(var(--safe-bottom) + 24px); background: transparent; overflow-y: auto; }
+.login .logo { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 16px; display: block; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent); }
+.login h1 { text-align: center; font: 700 28px/1.2 var(--rounded); letter-spacing: -.4px; margin: 0 0 6px; }
 .login p { text-align: center; color: var(--fg2); margin: 0 0 28px; line-height: 1.45; }
+.login .input { background: var(--bg2); }
 .login .btn { margin-top: 14px; }
 .login .switch { color: var(--accent); font-size: 14.5px; margin: 6px auto 0; padding: 8px 12px; }
 .login .err { color: var(--exp); font-size: 14px; min-height: 20px; margin-top: 10px; text-align: center; }
+/* The form keeps its fields centred and puts the API-token link at the bottom. */
+form.login::before { content: ""; flex: 1 1 0; }
+.login-foot { flex: 1 1 0; min-height: 44px; display: flex; align-items: flex-end; justify-content: center; }
+.login .switch.quiet { color: var(--fg3); font-size: 13px; margin: 0 auto; }
+.login-back { position: absolute; top: calc(var(--safe-top) + 6px); left: 6px; z-index: 1; }
+/* A wash of the aurora behind the top of the form. */
+.login-wash {
+  position: absolute; top: 0; left: 0; right: 0; height: calc(340px + var(--safe-top)); pointer-events: none;
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .18), transparent);
+  mask-image: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .18), transparent);
+}
+
+/* Onboarding buttons (iPhone KasButton): tall, rounded, a soft glow; they sink a little when pressed. */
+.btn.kas { height: 54px; border-radius: 15px; font-size: 17px; font-weight: 600; transition: transform .25s var(--ease-spring), filter .2s; }
+.btn.kas:active { transform: scale(.97); opacity: 1; filter: brightness(.97); }
+.btn.kas.primary { background: linear-gradient(180deg, var(--accent-soft), var(--accent)); box-shadow: 0 6px 22px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn.kas.secondary { background: var(--bg2); color: var(--fg); }
+
+/* Aurora: a slow indigo mesh that drifts like ink in water. Four soft blobs move over a static mesh. */
+.aurora {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(60% 60% at 0% 0%, var(--au1), transparent),
+    radial-gradient(60% 60% at 100% 0%, var(--au3), transparent),
+    radial-gradient(60% 60% at 0% 100%, var(--au7), transparent),
+    radial-gradient(60% 60% at 100% 100%, var(--au9), transparent),
+    var(--au5);
+}
+.aurora i { position: absolute; width: 110%; height: 95%; background: radial-gradient(closest-side, var(--c), transparent); will-change: transform; animation: au-x var(--t) ease-in-out var(--d) infinite alternate; }
+.aurora i:nth-child(1) { --c: var(--au2); --t: 15s; --d: -4s; left: -5%; top: -48%; }
+.aurora i:nth-child(2) { --c: var(--au4); --t: 11.6s; --d: -2s; left: -55%; top: -3%; animation-name: au-y; }
+.aurora i:nth-child(3) { --c: var(--au6); --t: 12.5s; --d: -9s; left: 45%; top: 8%; animation-name: au-y; }
+.aurora i:nth-child(4) { --c: var(--au8); --t: 16.5s; --d: -6s; left: -5%; top: 52%; animation-name: au-x2; }
+@keyframes au-x { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+@keyframes au-x2 { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
+@keyframes au-y { from { transform: translateY(-11%); } to { transform: translateY(11%); } }
+.bg-hidden .aurora i { animation-play-state: paused; }
+
+/* Welcome screen (servers with sign-up), shown before the form. Same layout as the iPhone app. */
+.login.welcome { padding: 0; justify-content: flex-start; }
+.wel-hero {
+  position: relative; isolation: isolate; overflow: hidden; flex: none; display: flex; flex-direction: column;
+  height: calc(64dvh + var(--safe-top)); min-height: calc(460px + var(--safe-top)); padding-top: calc(var(--safe-top) + 10px);
+  border-radius: 0 0 34px 34px;
+}
+.wel-hero > :not(.aurora) { position: relative; z-index: 1; }
+.wel-brand { display: flex; align-items: center; gap: 10px; padding: 0 24px; color: #fff; font: 700 19px var(--rounded); }
+.wel-brand img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 3px 12px rgba(0, 0, 0, .18); }
+.login.welcome h1 { margin: 26px 24px 0; text-align: left; color: #fff; font: 700 38px/1.12 var(--rounded); letter-spacing: -.8px; text-shadow: 0 4px 20px rgba(26, 26, 102, .25); }
+.wel-demo { margin-top: auto; padding: 12px 20px 28px; }
+.login .wel-p { text-align: left; margin: 26px 26px 0; font-size: 16px; line-height: 1.5; }
+.wel-btns { margin-top: auto; padding: 16px 22px calc(max(var(--safe-bottom), 16px) + 4px); display: grid; gap: 10px; }
+.login .wel-btns .btn { margin: 0; }
+
+/* The "say it, it's booked" demo: a chat bubble types a message, then a ledger row drops in. */
+.demo { display: flex; flex-direction: column; gap: 14px; }
+.demo-said { display: flex; justify-content: flex-end; padding-left: 44px; opacity: 0; transform: translateY(10px); filter: blur(4px); }
+.demo-said.on { opacity: 1; transform: none; filter: none; }
+.demo .bub { background: #fff; color: #1c1f4d; font-size: 15.5px; line-height: 1.3; padding: 10px 14px; border-radius: 18px 18px 5px 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
+.demo-card { background: var(--bg); border-radius: 16px; padding-bottom: 6px; box-shadow: 0 10px 36px rgba(26, 26, 89, .22); }
+.demo-h { font-size: 13px; font-weight: 600; color: var(--fg2); padding: 12px 16px 4px; }
+.demo-rows { position: relative; }
+.demo-row { display: flex; align-items: center; gap: 12px; padding: 8px 16px; transform-origin: 50% 0; }
+.demo-row .em { width: 38px; height: 38px; border-radius: 10px; background: var(--bg2); display: grid; place-items: center; font-size: 20px; flex: none; }
+.demo-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.demo-row b { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 15px; font-weight: 500; color: var(--fg); }
+.demo-row b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-row b i { font-style: normal; font-size: 12px; color: var(--ai); flex: none; }
+.demo-row small { font-size: 12.5px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-row .amt { margin-left: 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- first-run setup (after sign-up) ---------- */
+.page.setup { background: var(--bg); }
+.setup-hdr { flex: none; padding: calc(var(--safe-top) + 4px) 10px 0; }
+.setup-hrow { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.setup-hrow > * { transition: opacity .2s ease-out; }
+.setup-hrow .off { opacity: 0; pointer-events: none; }
+.setup-skip { min-height: 44px; padding: 0 8px; font-size: 15.5px; font-weight: 500; color: var(--fg2); }
+.stepbar { display: flex; gap: 6px; padding: 14px 14px 0; }
+.stepbar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.stepbar b { display: block; height: 100%; border-radius: inherit; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease-out); }
+.stepbar i.on b { transform: none; }
+.setup-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.setup-pane { position: absolute; inset: 0; }
+.setup-body { max-width: 520px; margin: 0 auto; padding: 22px 22px 20px; }
+.setup-h { font: 700 30px/1.15 var(--rounded); letter-spacing: -.5px; margin: 0 0 8px; color: var(--fg); }
+.setup-p { font-size: 16px; line-height: 1.45; color: var(--fg2); margin: 0 0 22px; }
+.setup-h.center, .setup-p.center { text-align: center; }
+
+/* A small window of the aurora that shows a live amount. */
+.setup-amt {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 4px;
+  padding: 18px 20px; margin-bottom: 22px; border-radius: 16px; color: #fff;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.setup-amt > :not(.aurora) { position: relative; z-index: 1; }
+.setup-amt .cap { font-size: 13.5px; font-weight: 500; color: rgba(255, 255, 255, .82); }
+.setup-amt .v { font: 700 min(34px, 8.6vw)/1.15 var(--rounded); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.setup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.setup-cur {
+  min-height: 62px; border-radius: 14px; background: var(--bg2); color: var(--fg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px; transition: transform .35s var(--ease-spring), box-shadow .35s;
+}
+.setup-cur b { font: 600 16px var(--rounded); }
+.setup-cur small { font-size: 13px; opacity: .75; }
+.setup-cur:active { transform: scale(.97); }
+.setup-cur.on { background: linear-gradient(180deg, var(--accent-soft), var(--accent)); color: #fff; transform: scale(1.04); box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
+.setup-other { margin-top: 14px; }
+.setup-other .input { background: var(--bg2); }
+
+.setup-bals { background: var(--bg2); border-radius: 16px; overflow: hidden; }
+.setup-bal { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 12px; cursor: text; transition: background-color .2s; }
+.setup-bal + .setup-bal::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; border-top: 1px solid var(--line); }
+.setup-bal:focus-within { background: color-mix(in srgb, var(--accent) 7%, var(--bg2)); }
+.setup-bal .ic { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--pressed); color: var(--accent); }
+.setup-bal .ic svg { width: 21px; height: 21px; }
+.setup-bal .n { flex: 0 1 auto; min-width: 0; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setup-bal .sym { flex: none; margin-left: auto; padding-left: 8px; font-size: 15px; color: var(--fg3); }
+.setup-bal .input { flex: none; width: 110px; height: 44px; padding: 0; border: 0; background: transparent; text-align: right; font: 500 17px var(--rounded); font-variant-numeric: tabular-nums; }
+.setup-note { font-size: 13.5px; line-height: 1.4; color: var(--fg3); margin: 16px 2px 0; }
+
+/* Finish: a ring draws itself around a check, with a short burst of the ledger's colours. */
+.finish { position: relative; width: 170px; height: 170px; margin: -14px auto 0; }
+.finish .disc { position: absolute; left: 33px; top: 33px; width: 104px; height: 104px; border-radius: 50%; background: var(--pressed); }
+.finish svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.finish .ring { fill: none; stroke: url(#fin-g); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100 100; }
+.finish .check { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100 100; }
+.finish .spark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--r)); }
+.finish .spark > span { position: absolute; left: -2.5px; top: calc(var(--h) / -2); width: 5px; height: var(--h); border-radius: 3px; background: var(--c); transform: translateY(-44px); }
+.setup-done .setup-p.center { margin: 6px 0 30px; }
+.setup-tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; }
+.setup-tips li { display: flex; align-items: flex-start; gap: 14px; }
+.setup-tips .ic { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--pressed); color: var(--accent); }
+.setup-tips .ic svg { width: 21px; height: 21px; }
+.setup-tips b { display: block; font-size: 16.5px; font-weight: 600; color: var(--fg); }
+.setup-tips small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.4; color: var(--fg2); }
+.setup-foot { flex: none; padding: 12px 22px calc(var(--safe-bottom) + 12px); background: var(--bg); }
+.setup-foot .btn { max-width: 480px; margin: 0 auto; display: flex; }
 
 /* ---------- misc ---------- */
 #toast {
@@ -559,6 +716,9 @@ button.row:active, .row.tap:active { background: var(--bg2); }
   .sheet.tall { height: 80vh; }
 
   .login { max-width: 420px; margin: auto; position: relative; height: 100%; background: transparent; }
+  .login.welcome { max-width: 440px; padding: 24px 0; }
+  .wel-hero { height: min(64vh, 580px); min-height: 460px; padding-top: 10px; border-radius: 34px; margin-top: auto; }
+  .wel-btns { margin: 8px 0 auto; padding: 24px 22px 0; }
   .tabbar button span { display: none; }
   .tabbar button i { display: inline; font-style: normal; }
 }
@@ -613,4 +773,7 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  /* Onboarding keeps its meaning without the movement: a still aurora, no lift or blur on the demo bubble. */
+  .aurora i { animation: none !important; }
+  .demo-said { transform: none; filter: none; }
 }

@@ -39,6 +39,10 @@ struct RootView: View {
                     }
                 }
                 .fullScreenCover(item: $model.editor) { EntryView(request: $0) }
+                .background {
+                    // A separate host, so this cover and the editor's don't compete.
+                    Color.clear.fullScreenCover(isPresented: $model.onboarding) { OnboardingView().environment(model) }
+                }
                 #if DEBUG
                 .task {
                     let d = UserDefaults.standard
