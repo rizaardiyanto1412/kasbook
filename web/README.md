@@ -1,4 +1,4 @@
-# Moneybook for iPhone (web app)
+# Kasbook for iPhone (web app)
 
 A home-screen web app (PWA). Plain HTML, CSS and
 ES modules: there is no build step. The server serves this folder as static files on the same
@@ -12,7 +12,7 @@ origin as the API (Cloudflare Workers static assets in production, `serveStatic`
    iOS only enables the service worker (offline shell) over HTTPS.
 2. Open the URL in **Safari**.
 3. Tap **Share**, then **Add to Home Screen**, then **Add**.
-4. Open Moneybook from the home screen and enter your **API token** (the server's `API_TOKEN`
+4. Open Kasbook from the home screen and enter your **API token** (the server's `API_TOKEN`
    secret, or the generated token in `DATA_DIR/token`). It is checked with `GET /api/settings` and
    stored in `localStorage` on the phone. **More › Log out** removes the token and cached data.
 

@@ -41,7 +41,7 @@ struct SettingsTab: View {
                         }
                     }
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    Text("Moneybook").font(.system(size: 12)).foregroundStyle(MM.fg3).padding(.top, 8).padding(.bottom, 20)
+                    Text("Kasbook").font(.system(size: 12)).foregroundStyle(MM.fg3).padding(.top, 8).padding(.bottom, 20)
                 }
             }
             .background(MM.bg)
@@ -532,7 +532,7 @@ struct BackupSheet: View {
                         .disabled(busy)
                 }
                 Line()
-                Link(destination: URL(string: model.serverURL) ?? URL(string: "https://github.com/rizaardiyanto1412/moneybook#import-a-mmbak-backup")!) {
+                Link(destination: URL(string: model.serverURL) ?? URL(string: "https://github.com/rizaardiyanto1412/kasbook#import-a-mmbak-backup")!) {
                     row("upload", "Import a .mmbak backup", "Open the web app → Settings → Backup and choose your .mmbak file")
                 }
             }

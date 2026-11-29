@@ -1,4 +1,4 @@
-# Moneybook API
+# Kasbook API
 
 Base URL: the Worker URL (e.g. `https://moneybook.<you>.workers.dev`) or a self-hosted server (`http://host:8787`).
 Source of truth: `server/src/service.ts` (logic) and `server/src/app.ts` (routes).

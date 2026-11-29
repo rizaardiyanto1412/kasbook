@@ -216,7 +216,7 @@ struct MenuBarView: View {
 
     private var footer: some View {
         HStack {
-            Button("Open Moneybook") {
+            Button("Open Kasbook") {
                 openWindow(id: "main")
                 NSApp.activate()
             }
@@ -306,7 +306,7 @@ private struct TodayRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help("Open in Moneybook")
+        .help("Open in Kasbook")
     }
 }
 

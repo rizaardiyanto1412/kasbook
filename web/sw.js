@@ -1,8 +1,8 @@
-// Moneybook service worker: caches the app shell only.
+// Kasbook service worker: caches the app shell only.
 // API traffic (/api, /mcp) is never intercepted or cached: responses are
 // authenticated and the app keeps its own local data cache instead.
 
-const VERSION = "mb-shell-v15";
+const VERSION = "mb-shell-v16";
 const SHELL = [
   "/", "/index.html", "/styles.css", "/manifest.webmanifest",
   "/js/app.js", "/js/api.js", "/js/store.js", "/js/format.js", "/js/ui.js", "/js/components.js",

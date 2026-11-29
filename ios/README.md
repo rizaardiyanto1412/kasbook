@@ -1,6 +1,6 @@
-# Moneybook for iPhone
+# Kasbook for iPhone
 
-A native SwiftUI client for the Moneybook server with the same look as the web app
+A native SwiftUI client for the Kasbook server with the same look as the web app
 (`../web`): the date-labelled Trans. tab with Daily / Calendar / Weekly / Monthly / Summary, Stats /
 Budget / Note with the labelled pie, Accounts, the Settings icon grid, and the entry form with its
 docked accent-header panel for account, category and the calculator keypad. Colours, sizes and layout

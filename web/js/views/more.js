@@ -28,7 +28,7 @@ export function createMore({ onLogout }) {
       <div class="acct-card"><span class="sync-dot ${syncState.error ? "err" : syncState.last ? "ok" : ""}"></span>
         <div><b>${esc(location.host)}</b><small>${syncState.error ? esc(syncState.error) : `Synced ${esc(last)} · ${db.transactions.size} transactions`}</small></div></div>
       <div class="cgrid">${GRID.map(([k, l, ic]) => `<button data-act="${k}"${k === "delete" ? ' class="danger"' : ""}>${icons[ic]}<span>${l}</span></button>`).join("")}</div>
-      <div class="foot">Moneybook</div>`;
+      <div class="foot">Kasbook</div>`;
   }
 
   el.addEventListener("click", async (e) => {
@@ -282,7 +282,7 @@ async function previewImport(box, file, sheet) {
   });
   box.querySelector("[data-go]").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
-    if (mode === "replace" && !(await confirmSheet({ title: "Replace all data?", message: "Everything currently in Moneybook will be replaced by this backup.", ok: "Replace and import" }))) return;
+    if (mode === "replace" && !(await confirmSheet({ title: "Replace all data?", message: "Everything currently in Kasbook will be replaced by this backup.", ok: "Replace and import" }))) return;
     btn.disabled = true; btn.textContent = "Importing…";
     try {
       await uploadBackup(data, { replace: mode === "replace", onProgress: (n, total) => { btn.textContent = `Importing… ${n}/${total}`; } });

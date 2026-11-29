@@ -146,7 +146,7 @@ test("receipt upload and download", async () => {
 
 test("MCP: initialize, list tools, add and summarize", async () => {
   const init = await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } });
-  assert.equal(init.result.serverInfo.name, "moneybook");
+  assert.equal(init.result.serverInfo.name, "kasbook");
   const notif = await api("POST", "/mcp", { jsonrpc: "2.0", method: "notifications/initialized" });
   assert.equal(notif.status, 202);
 

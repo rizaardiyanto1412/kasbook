@@ -1,4 +1,4 @@
-# Self-hosted Moneybook (API + MCP + web app) for a VPS.
+# Self-hosted Kasbook (API + MCP + web app) for a VPS.
 #   docker build -t moneybook . && docker run -d -p 8787:8787 -v moneybook-data:/data -e API_TOKEN=... moneybook
 FROM node:26-slim
 WORKDIR /app/server

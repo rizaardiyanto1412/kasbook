@@ -168,8 +168,8 @@ async function handleOne(sql: Sql, msg: JsonRpc) {
       return result(id, {
         protocolVersion: PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "moneybook", version: "1.0.0" },
-        instructions: "Moneybook is the user's personal expense tracker. Use add_transaction to log expenses/income the user mentions, get_setup to see valid accounts/categories, and get_summary/list_transactions to answer spending questions. Amounts are in the user's currency.",
+        serverInfo: { name: "kasbook", version: "1.0.0" },
+        instructions: "Kasbook is the user's personal expense tracker. Use add_transaction to log expenses/income the user mentions, get_setup to see valid accounts/categories, and get_summary/list_transactions to answer spending questions. Amounts are in the user's currency.",
       });
     }
     case "ping":

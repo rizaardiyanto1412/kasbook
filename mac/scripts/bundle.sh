@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds a release binary and assembles a signed mac/build/Moneybook.app (Developer ID if available, else ad-hoc).
+# Builds a release binary and assembles a signed mac/build/Kasbook.app (Developer ID if available, else ad-hoc).
 # Needs only the Command Line Tools (swift, sips, iconutil, codesign).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP=build/Moneybook.app
+APP=build/Kasbook.app
 VERSION="${VERSION:-1.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}"
 
@@ -38,8 +38,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>app.moneybook.mac</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Moneybook</string>
-  <key>CFBundleDisplayName</key><string>Moneybook</string>
+  <key>CFBundleName</key><string>Kasbook</string>
+  <key>CFBundleDisplayName</key><string>Kasbook</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>

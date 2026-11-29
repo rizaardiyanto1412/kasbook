@@ -44,7 +44,7 @@ struct SettingsHome: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 12)
 
-                    Text("Moneybook for Mac").font(.system(size: 12)).foregroundStyle(MB.fg3).padding(.top, 8)
+                    Text("Kasbook for Mac").font(.system(size: 12)).foregroundStyle(MB.fg3).padding(.top, 8)
                 }
             }
         }

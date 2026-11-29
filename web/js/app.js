@@ -35,7 +35,7 @@ async function showLogin(message = "", prefill = "") {
 
   const el = h(`<form class="login" autocomplete="on">
     <img class="logo" src="/icons/icon-192.png" alt="">
-    <h1>Moneybook</h1>
+    <h1>Kasbook</h1>
     <p class="hint"></p>
     <div class="fields"></div>
     <button class="btn block primary">Sign in</button>
@@ -49,10 +49,10 @@ async function showLogin(message = "", prefill = "") {
 
   const paint = () => {
     el.querySelector(".hint").innerHTML = mode === "register"
-      ? "Create your Moneybook account."
+      ? "Create your Kasbook account."
       : mode === "password"
-      ? "Sign in to your Moneybook."
-      : `Enter the API token for your Moneybook server.${hasPassword ? "" : "<br>You can set up an email and password in Settings afterwards."}`;
+      ? "Sign in to your Kasbook."
+      : `Enter the API token for your Kasbook server.${hasPassword ? "" : "<br>You can set up an email and password in Settings afterwards."}`;
     el.querySelector(".fields").innerHTML = mode === "register"
       ? `<input class="input" name="email" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" required>
          <input class="input" name="password" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password" minlength="8" enterkeyhint="go" required style="margin-top:10px">`
@@ -133,7 +133,7 @@ function showApp() {
   const root = h(`<section class="page root">
     <div class="panes" style="flex:1;min-height:0;position:relative"></div>
     <button class="fab" aria-label="Add transaction">${icons.plus}<span>Add</span></button>
-    <nav class="tabbar"><div class="brand"><img src="/icons/icon-192.png" alt="">Moneybook</div>${TABS.map(([k, l, ic]) => `<button data-tab="${k}">${ic()}<span>${l()}</span><i>${DESK[k] || l()}</i></button>`).join("")}</nav>
+    <nav class="tabbar"><div class="brand"><img src="/icons/icon-192.png" alt="">Kasbook</div>${TABS.map(([k, l, ic]) => `<button data-tab="${k}">${ic()}<span>${l()}</span><i>${DESK[k] || l()}</i></button>`).join("")}</nav>
   </section>`);
   appEl.appendChild(root);
   const views = {

@@ -1,6 +1,6 @@
-# Moneybook for Mac
+# Kasbook for Mac
 
-A native SwiftUI client for the Moneybook server, laid out like the web app's desktop view: sidebar
+A native SwiftUI client for the Kasbook server, laid out like the web app's desktop view: sidebar
 with Add, Daily / Calendar / Weekly / Monthly / Summary transactions, Stats / Budget / Note, Accounts
 and a Settings grid, with pages and the entry form opening as a side panel. The entry form has Money
 Manager's docked calculator keypad and category / account pickers (the Mac keyboard types into the
@@ -16,8 +16,8 @@ Requires macOS 15 or later. Builds with the Command Line Tools alone; Xcode isn'
 cd mac
 swift build                 # debug build
 swift test                  # unit tests for sync merge, periods, aggregation, money (swift-testing)
-./scripts/bundle.sh         # release build -> build/Moneybook.app (icon, Info.plist, ad-hoc signed)
-open build/Moneybook.app
+./scripts/bundle.sh         # release build -> build/Kasbook.app (icon, Info.plist; Developer ID signed when available, else ad-hoc)
+open build/Kasbook.app
 ```
 
 `bundle.sh` draws the icon with CoreGraphics (`scripts/make-icon.swift`), converts it with `sips` and
@@ -89,7 +89,7 @@ Receipts: drop an image onto the editor, or click **Choose…**. Photos are re-e
 ```sh
 # Render every main screen (light, dark, editor sheets, menu bar) to PNGs, then quit.
 # Works without Screen Recording permission, even when the display is locked.
-build/Moneybook.app/Contents/MacOS/Moneybook -apiToken dev -snapshotDir /tmp/mb-shots
+build/Kasbook.app/Contents/MacOS/Moneybook -apiToken dev -snapshotDir /tmp/mb-shots
 
 # Exercise every write path (transactions, receipts, budgets, categories, accounts, groups, settings)
 # against the configured server, printing PASS/FAIL. Use a throwaway dev server.

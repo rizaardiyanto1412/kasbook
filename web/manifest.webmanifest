@@ -1,6 +1,6 @@
 {
-  "name": "Moneybook",
-  "short_name": "Moneybook",
+  "name": "Kasbook",
+  "short_name": "Kasbook",
   "description": "Personal expense tracker",
   "id": "/",
   "start_url": "/",

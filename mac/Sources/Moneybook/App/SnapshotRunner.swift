@@ -15,7 +15,7 @@ enum SnapshotRunner {
         // Wait for the first sync.
         for _ in 0..<60 where model.connection != .online { try? await Task.sleep(for: .milliseconds(250)) }
         try? await Task.sleep(for: .seconds(1))
-        guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true || $0.title == "Moneybook" }) else {
+        guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true || $0.title == "Kasbook" }) else {
             print("snapshot: no main window among", NSApp.windows.map { "\($0.identifier?.rawValue ?? "-") \($0.title) visible=\($0.isVisible)" }); NSApp.terminate(nil); return
         }
         window.setContentSize(NSSize(width: 1200, height: 780))

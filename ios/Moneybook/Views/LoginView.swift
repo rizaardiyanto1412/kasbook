@@ -29,7 +29,7 @@ struct LoginView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .shadow(color: MM.accent.opacity(0.3), radius: 11, y: 8)
                     .padding(.bottom, 16)
-                Text("Moneybook").font(.system(size: 28, weight: .bold)).padding(.bottom, 6)
+                Text("Kasbook").font(.system(size: 28, weight: .bold)).padding(.bottom, 6)
                 Text(hint).font(.system(size: 15)).foregroundStyle(MM.fg2).multilineTextAlignment(.center).lineSpacing(3).padding(.bottom, 28)
                 if useToken {
                     InputField(placeholder: "API token", text: $apiToken, secure: true).submitLabel(.go).onSubmit(submit)
@@ -83,7 +83,7 @@ struct LoginView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(MM.bg)
         .onAppear {
-            if server.isEmpty { server = model.serverURL.isEmpty ? "https://moneybook.rizaardiyanto.com" : model.serverURL }
+            if server.isEmpty { server = model.serverURL.isEmpty ? "https://kasbook.rizaardiyanto.com" : model.serverURL }
             // First run: there's no server yet, so ask for it.
             if model.serverURL.isEmpty { showServer = true }
             if email.isEmpty { email = model.email }

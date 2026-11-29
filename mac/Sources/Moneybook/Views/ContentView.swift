@@ -27,7 +27,7 @@ struct ContentView: View {
         .foregroundStyle(MB.fg)
         .tint(MB.accent)
         .onChange(of: model.section) { model.drawers = [] }
-        .alert("Moneybook", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .alert("Kasbook", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
             Text(model.errorMessage ?? "")
@@ -115,7 +115,7 @@ struct Sidebar: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
-                Text("Moneybook").font(.system(size: 17, weight: .bold))
+                Text("Kasbook").font(.system(size: 17, weight: .bold))
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 18)

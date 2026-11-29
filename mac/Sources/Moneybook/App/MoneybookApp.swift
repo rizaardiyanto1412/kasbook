@@ -30,7 +30,7 @@ struct MoneybookApp: App {
     private let model = AppModel.shared
 
     var body: some Scene {
-        Window("Moneybook", id: "main") {
+        Window("Kasbook", id: "main") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 860, minHeight: 560)

@@ -1,12 +1,12 @@
-# Moneybook
+# Kasbook
 
-**The money app you can talk to.** Moneybook is an open-source money tracker. It has the same screens on
+**The money app you can talk to.** Kasbook is an open-source money tracker. It has the same screens on
 iPhone, Mac and the web, and an MCP server, so your AI can log expenses for you.
 Say *"ramen with Alex, $14.80 on the Amex"* and it's in your books.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rizaardiyanto1412/moneybook)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rizaardiyanto1412/kasbook)
 
-![Moneybook on Mac and iPhone](docs/images/hero.png)
+![Kasbook on Mac and iPhone](docs/images/hero.png)
 
 - **Talk to it.** Claude (or any MCP client) can add, edit, search and summarise your transactions. It can
   also read a receipt photo. Rows the AI adds get a small ✦.
@@ -40,7 +40,7 @@ creates the database and deploys it.
 **Option B: from your computer.** You need Node 22 or later and a Cloudflare account.
 
 ```sh
-git clone https://github.com/rizaardiyanto1412/moneybook.git
+git clone https://github.com/rizaardiyanto1412/kasbook.git
 cd moneybook/server
 npm install
 npx wrangler login                 # opens Cloudflare in your browser
@@ -53,7 +53,7 @@ also saves the token in `server/.deploy-token`, which git ignores. Run the scrip
 **Option C: your own server (Docker).** You need a VPS with Docker.
 
 ```sh
-git clone https://github.com/rizaardiyanto1412/moneybook.git && cd moneybook
+git clone https://github.com/rizaardiyanto1412/kasbook.git && cd moneybook
 echo "API_TOKEN=$(openssl rand -hex 24)" > .env    # your token is in .env
 docker compose up -d                               # http://your-server:8787, put it behind HTTPS (e.g. Caddy)
 ```
@@ -68,7 +68,7 @@ docker compose up -d                               # http://your-server:8787, pu
    sign-up with `npx wrangler secret put ALLOW_SIGNUP -c ../wrangler.toml` from `server/` (enter `true`), or
    `ALLOW_SIGNUP=true` in `.env` for Docker. The sign-in screen then shows **Create an account**. You are the
    owner: your data and your `API_TOKEN` work as before. People can delete their own account in Settings.
-5. Have a `.mmbak` backup from another money app? In Moneybook go to **Settings → Backup → Import a .mmbak
+5. Have a `.mmbak` backup from another money app? In Kasbook go to **Settings → Backup → Import a .mmbak
    backup** and pick the file. See [Import a .mmbak backup](#import-a-mmbak-backup) below.
 
 ### 3. Connect your AI
@@ -88,11 +88,11 @@ or send a receipt photo and say *"add this"*.
 ### 4. Optional: the Mac and iPhone apps
 
 - **Mac** (macOS 15+):
-  1. Download `Moneybook-mac.zip` from the [latest Mac release](https://github.com/rizaardiyanto1412/moneybook/releases)
+  1. Download `Moneybook-mac.zip` from the [latest Mac release](https://github.com/rizaardiyanto1412/kasbook/releases)
      and unzip it.
-  2. Move **Moneybook** to Applications and open it. macOS will refuse the first time, because the app isn't
+  2. Move **Kasbook** to Applications and open it. macOS will refuse the first time, because the app isn't
      notarized. Go to **System Settings → Privacy & Security** and press **Open Anyway**.
-  3. In Moneybook's Settings, enter your app address and API token.
+  3. In Kasbook's Settings, enter your app address and API token.
 
   To build it yourself, see [mac/README.md](mac/README.md).
 - **iPhone:** the home-screen web app from step 2 covers everything. If you'd rather have the native app,
@@ -119,12 +119,12 @@ Then update your AI connector.
 
 ## Import a .mmbak backup
 
-Moneybook can read `.mmbak` backup files, the format that Realbyte's Money Manager exports.
+Kasbook can read `.mmbak` backup files, the format that Realbyte's Money Manager exports.
 
 1. In the app that made the backup, export it to a file (in Money Manager: **More → Backup → Export to a file**).
-2. In Moneybook, go to **Settings → Backup → Import a .mmbak backup** and pick the `.mmbak` file.
+2. In Kasbook, go to **Settings → Backup → Import a .mmbak backup** and pick the `.mmbak` file.
 
-Moneybook reads the file in the browser and shows you a preview (counts and currency) before uploading
+Kasbook reads the file in the browser and shows you a preview (counts and currency) before uploading
 anything. Then choose *Replace everything* or *Add to existing*.
 
 Or from the command line:
@@ -173,4 +173,4 @@ npm test
 
 ---
 
-Moneybook is an independent project. It isn't affiliated with or endorsed by Realbyte, the makers of Money Manager.
+Kasbook is an independent project. It isn't affiliated with or endorsed by Realbyte, the makers of Money Manager.

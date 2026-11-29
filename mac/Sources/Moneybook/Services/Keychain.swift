@@ -35,7 +35,7 @@ nonisolated enum Keychain {
         if status == errSecItemNotFound {
             var add = base
             add[kSecValueData as String] = data
-            add[kSecAttrLabel as String] = "Moneybook API token"
+            add[kSecAttrLabel as String] = "Kasbook API token"
             return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
         }
         return status == errSecSuccess
