@@ -2,7 +2,7 @@ import MoneybookCore
 import PhotosUI
 import SwiftUI
 
-/// Full-screen transaction form (new + edit), Money Manager style (web/js/views/entry.js):
+/// Full-screen transaction form (new + edit), same as web/js/views/entry.js:
 /// labelled fields, and a docked black-header panel for account, category and the amount keypad.
 struct EntryView: View {
     @Environment(AppModel.self) private var model
@@ -35,6 +35,7 @@ struct EntryView: View {
     @State private var showPhoto = false
     @State private var confirmDelete = false
     @State private var editPanel: Panel?
+    @State private var suppressedNote: String?
     @FocusState private var focus: TextFieldKind?
 
     enum TextFieldKind { case note, memo }
@@ -98,8 +99,8 @@ struct EntryView: View {
                         .font(.system(size: 15))
                         .foregroundStyle(on ? MM.color(t) == MM.xfer ? MM.fg : MM.color(t) : MM.fg2)
                         .frame(maxWidth: .infinity, minHeight: 34)
-                        .background(on ? MM.bg : MM.dyn(0xf8f8fa, 0x111112), in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? (t == .transfer ? MM.fg : MM.color(t)) : MM.dyn(0xe4e5e7, 0x2c2c2e), lineWidth: 1))
+                        .background(on ? MM.bg : MM.bg2, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? (t == .transfer ? MM.fg : MM.color(t)) : MM.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -148,7 +149,51 @@ struct EntryView: View {
                 }
             }
             field("Note", focusedLine: focus == .note) {
-                TextField("", text: $note).focused($focus, equals: .note).submitLabel(.done).frame(minHeight: 44)
+                TextField("", text: $note)
+                    .focused($focus, equals: .note)
+                    .submitLabel(.done)
+                    .frame(minHeight: 44)
+            }
+            if !noteSuggestions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(noteSuggestions) { item in
+                        Button { applySuggestion(item) } label: {
+                            HStack(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.note)
+                                        .font(.system(size: 14.5, weight: .medium))
+                                        .foregroundStyle(MM.fg)
+                                        .lineLimit(1)
+                                    let meta = suggestionMeta(item)
+                                    if !meta.isEmpty {
+                                        Text(meta)
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(MM.fg2)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                if item.amount > 0 {
+                                    Text(model.money(item.amount))
+                                        .font(.system(size: 13).monospacedDigit())
+                                        .foregroundStyle(tc)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if item.id != noteSuggestions.last?.id {
+                            Line().padding(.leading, 12)
+                        }
+                    }
+                }
+                .background(MM.bg2, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(MM.line, lineWidth: 1))
+                .padding(.leading, 92)
+                .padding(.trailing, 16)
+                .padding(.top, 6)
             }
             VStack(spacing: 0) { Line(); MM.bg2.frame(height: 10); Line() }.padding(.top, 16)
             HStack(alignment: .top, spacing: 10) {
@@ -161,7 +206,7 @@ struct EntryView: View {
                     Button("Take Photo", systemImage: "camera") { showCamera = true }
                     Button("Choose from Library", systemImage: "photo") { showLibrary = true }
                 } label: {
-                    Icon("camera", size: 24).foregroundStyle(MM.dyn(0x7d7d7d, 0x9a9a9e)).frame(width: 40, height: 46)
+                    Icon("camera", size: 24).foregroundStyle(MM.fg2).frame(width: 40, height: 46)
                 }
                 .accessibilityLabel(hasPhoto ? "Replace receipt photo" : "Add receipt photo")
             }
@@ -197,6 +242,41 @@ struct EntryView: View {
     }
 
     private var hasPhoto: Bool { photo != nil || (receipt != nil && !removePhoto) }
+
+    private var noteSuggestions: [NoteSuggestion] {
+        guard focus == .note, note != suppressedNote else { return [] }
+        return NoteSuggestion.matching(query: note, type: type, in: model.snapshot)
+    }
+
+    private func suggestionMeta(_ item: NoteSuggestion) -> String {
+        let s = model.snapshot
+        var parts: [String] = []
+        if type != .transfer, let cid = item.categoryId, let cat = s.categories[cid] {
+            parts.append(cat.name)
+        }
+        if let acc = s.accounts[item.accountId] {
+            parts.append(acc.name)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func applySuggestion(_ item: NoteSuggestion) {
+        let s = model.snapshot
+        note = item.note
+        if type != .transfer, let cid = item.categoryId, s.categories[cid] != nil {
+            categoryId = cid
+        }
+        if s.accounts[item.accountId] != nil {
+            accountId = item.accountId
+        }
+        if type == .transfer, let tid = item.toAccountId, s.accounts[tid] != nil {
+            toAccountId = tid
+        }
+        if (Double(amount) ?? 0) == 0, item.amount > 0 {
+            amount = item.amount.truncatingRemainder(dividingBy: 1) == 0 ? String(Int64(item.amount)) : String(item.amount)
+        }
+        suppressedNote = item.note
+    }
 
     private var timeLabel: String {
         let p = time.split(separator: ":").compactMap { Int($0) }
@@ -317,7 +397,7 @@ struct EntryView: View {
         } else if !tree.contains(where: { !s.subcategories(of: $0.id).isEmpty }) {
             PanelGrid(items: tree.map { ($0.id, $0.name) }, selected: selTop ?? "", tint: tc) { pick($0) }
         } else {
-            // With subcategories Money Manager shows two lists side by side.
+            // With subcategories the panel shows two lists side by side.
             let parent = tree.first { $0.id == (openParent ?? selTop) }
             HStack(spacing: 0) {
                 ScrollView {
@@ -366,7 +446,7 @@ struct EntryView: View {
         .contentShape(Rectangle())
     }
 
-    /// Money Manager walks the fields: account → category → amount → note.
+    /// The form walks the fields: account → category → amount → note.
     private func pick(_ id: String) {
         guard let kind = panel else { return }
         switch kind {
@@ -576,7 +656,7 @@ struct EntryView: View {
 
 // MARK: - Panel pieces
 
-/// Money Manager's input panel: black header, white cells on light grey.
+/// Docked input panel: accent header, white cells on light grey.
 struct DockedPanel<Content: View>: View {
     var title: String
     var showEdit: Bool
@@ -598,7 +678,7 @@ struct DockedPanel<Content: View>: View {
             .foregroundStyle(.white)
             .padding(.leading, 20)
             .frame(height: 42)
-            .background(Color.black)
+            .background(MM.dyn(0x4b4fd6, 0x2f3170))
             content.frame(maxHeight: .infinity).clipped()
         }
         .frame(height: 350)

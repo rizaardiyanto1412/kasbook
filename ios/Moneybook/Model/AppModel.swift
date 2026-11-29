@@ -126,6 +126,29 @@ final class AppModel {
         adopt(server: c.baseURL.absoluteString, token: session, email: email.trimmingCharacters(in: .whitespaces).lowercased())
     }
 
+    /// Creates an account, then signs in with its new session, like `signIn(server:email:password:)`.
+    func register(server: String, email: String, password: String) async throws {
+        guard let c = APIClient(server: server, token: "") else { throw APIError(status: 0, message: "Enter a valid server address") }
+        let e = email.trimmingCharacters(in: .whitespaces)
+        let session = try await c.register(email: e, password: password)
+        adopt(server: c.baseURL.absoluteString, token: session, email: e.lowercased())
+    }
+
+    /// The sign-in status of the signed-in user (their own `hasPassword` and `email`).
+    func accountStatus() async throws -> APIClient.AuthStatus {
+        guard let client else { throw APIError(status: 0, message: "You're signed out.") }
+        return try await client.authStatus()
+    }
+
+    /// Deletes the signed-in user's account and all its data on the server, then signs out here.
+    func deleteUserAccount(password: String?) async throws {
+        guard let client else { throw APIError(status: 0, message: "You're signed out.") }
+        try await client.deleteAccount(password: password)
+        email = ""
+        UserDefaults.standard.set("", forKey: Self.emailKey)
+        signOut()
+    }
+
     /// The API token is the master key; it works for everything, including AI access.
     func signIn(server: String, apiToken: String) async throws {
         guard let c = APIClient(server: server, token: apiToken) else { throw APIError(status: 0, message: "Enter a valid server address and token") }

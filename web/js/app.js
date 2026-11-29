@@ -21,14 +21,17 @@ let shell = null;
 /**
  * Sign-in screen. With a password set: email + password (a device session is stored).
  * Otherwise, or via "Use API token", the API token itself. A ?token= link pre-fills and submits it.
+ * When the server allows sign-up, "Create an account" registers an email + password and signs in.
  */
 async function showLogin(message = "", prefill = "") {
   shell = null;
   popAll();
   appEl.innerHTML = "";
-  let hasPassword = false;
-  if (!prefill) { try { hasPassword = (await api("/api/auth/status", { token: "" })).hasPassword; } catch { /* offline: offer the token */ } }
-  let mode = hasPassword ? "password" : "token";
+  let hasPassword = false, signup = false;
+  if (!prefill) { try { ({ hasPassword, signup = false } = await api("/api/auth/status", { token: "" })); } catch { /* offline: offer the token */ } }
+  const signInMode = hasPassword ? "password" : "token";
+  let mode = signInMode;
+  const label = () => mode === "register" ? "Create account" : "Sign in";
 
   const el = h(`<form class="login" autocomplete="on">
     <img class="logo" src="/icons/icon-192.png" alt="">
@@ -38,33 +41,46 @@ async function showLogin(message = "", prefill = "") {
     <button class="btn block primary">Sign in</button>
     <div class="err">${esc(message)}</div>
     <button type="button" class="switch" hidden></button>
+    <button type="button" class="switch signup" hidden>Create an account</button>
   </form>`);
   appEl.appendChild(el);
   const err = el.querySelector(".err");
   const btn = el.querySelector(".btn");
 
   const paint = () => {
-    el.querySelector(".hint").innerHTML = mode === "password"
+    el.querySelector(".hint").innerHTML = mode === "register"
+      ? "Create your Moneybook account."
+      : mode === "password"
       ? "Sign in to your Moneybook."
       : `Enter the API token for your Moneybook server.${hasPassword ? "" : "<br>You can set up an email and password in Settings afterwards."}`;
-    el.querySelector(".fields").innerHTML = mode === "password"
+    el.querySelector(".fields").innerHTML = mode === "register"
+      ? `<input class="input" name="email" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" required>
+         <input class="input" name="password" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password" minlength="8" enterkeyhint="go" required style="margin-top:10px">`
+      : mode === "password"
       ? `<input class="input" name="email" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" required>
          <input class="input" name="password" type="password" placeholder="Password" autocomplete="current-password" enterkeyhint="go" required style="margin-top:10px">`
       : `<input class="input" name="token" type="password" placeholder="API token" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" required>`;
+    btn.textContent = label();
     const sw = el.querySelector(".switch");
-    sw.hidden = !hasPassword;
-    sw.textContent = mode === "password" ? "Use API token instead" : "Sign in with email";
+    sw.hidden = mode !== "register" && !hasPassword;
+    sw.textContent = mode === "register" ? "I already have an account" : mode === "password" ? "Use API token instead" : "Sign in with email";
+    el.querySelector(".signup").hidden = !signup || mode === "register";
   };
   paint();
-  el.querySelector(".switch").addEventListener("click", () => { mode = mode === "password" ? "token" : "password"; err.textContent = ""; paint(); });
+  el.querySelector(".switch").addEventListener("click", () => {
+    mode = mode === "register" ? signInMode : mode === "password" ? "token" : "password";
+    err.textContent = ""; paint();
+  });
+  el.querySelector(".signup").addEventListener("click", () => { mode = "register"; err.textContent = ""; paint(); });
 
   el.addEventListener("submit", async (e) => {
     e.preventDefault();
     btn.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
     try {
       let token;
-      if (mode === "password") {
-        token = (await api("/api/auth/login", { method: "POST", token: "", body: { email: el.email.value, password: el.password.value } })).session;
+      if (mode === "password" || mode === "register") {
+        const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
+        token = (await api(path, { method: "POST", token: "", body: { email: el.email.value, password: el.password.value } })).session;
       } else {
         token = el.token.value.trim();
         await api("/api/settings", { token });
@@ -75,8 +91,8 @@ async function showLogin(message = "", prefill = "") {
       await adoptDeviceTimezone();
       showApp();
     } catch (e2) {
-      err.textContent = e2.status === 401 ? (mode === "password" ? e2.message : "That token isn't valid.") : e2.message;
-      btn.disabled = false; btn.textContent = "Sign in";
+      err.textContent = e2.status === 401 ? (mode === "token" ? "That token isn't valid." : e2.message) : e2.message;
+      btn.disabled = false; btn.textContent = label();
     }
   });
   if (prefill) { el.token.value = prefill; el.requestSubmit(); }
@@ -100,7 +116,7 @@ function logout(message = "") {
 
 // ---------- tab shell ----------
 
-/** Money Manager labels the first tab with today's date, e.g. "10/13". */
+/** The first tab shows today's date, e.g. "10/13". */
 const todayLabel = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`; };
 const TABS = [
   ["trans", todayLabel, () => icons.book],

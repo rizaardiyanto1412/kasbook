@@ -13,9 +13,10 @@ const chev = icons.chev.replace("<svg", '<svg class="chev"');
 const GRID = [
   ["config", "Configuration", "gear"], ["accounts", "Accounts", "accounts"], ["budgets", "Budget", "budget"], ["cats", "Category", "list"],
   ["sync", "Sync", "refresh"], ["ai", "AI Assistant", "sparkle"], ["backup", "Backup", "download"], ["password", "Password", "lock"], ["logout", "Log out", "logout"],
+  ["delete", "Delete account", "trash"],
 ];
 
-/** Settings tab: Money Manager's icon grid. */
+/** Settings tab: the icon grid. */
 export function createMore({ onLogout }) {
   const el = document.createElement("div");
   el.style.cssText = "display:flex;flex-direction:column;height:100%";
@@ -26,8 +27,8 @@ export function createMore({ onLogout }) {
     el.querySelector(".scroll").innerHTML = `
       <div class="acct-card"><span class="sync-dot ${syncState.error ? "err" : syncState.last ? "ok" : ""}"></span>
         <div><b>${esc(location.host)}</b><small>${syncState.error ? esc(syncState.error) : `Synced ${esc(last)} · ${db.transactions.size} transactions`}</small></div></div>
-      <div class="cgrid">${GRID.map(([k, l, ic]) => `<button data-act="${k}">${icons[ic]}<span>${l}</span></button>`).join("")}</div>
-      <div class="foot">Moneybook · Money Manager clone</div>`;
+      <div class="cgrid">${GRID.map(([k, l, ic]) => `<button data-act="${k}"${k === "delete" ? ' class="danger"' : ""}>${icons[ic]}<span>${l}</span></button>`).join("")}</div>
+      <div class="foot">Moneybook</div>`;
   }
 
   el.addEventListener("click", async (e) => {
@@ -45,6 +46,7 @@ export function createMore({ onLogout }) {
     else if (act === "logout") {
       if (await confirmSheet({ title: "Log out?", message: "You'll need to sign in again on this device.", ok: "Log out" })) onLogout();
     }
+    else if (act === "delete") openDeleteAccount(onLogout);
   });
 
   return { el, render };
@@ -126,6 +128,38 @@ async function openPassword() {
   });
 }
 
+/** Permanently delete the signed-in account and all its data. */
+async function openDeleteAccount(onLogout) {
+  let st;
+  try { st = await api("/api/auth/status"); } catch (e) { toast(e.message); return; }
+  openSheet({
+    title: "Delete account",
+    html: `<form class="sheet-pad">
+      <p class="muted" style="margin:2px 2px 4px;line-height:1.45">This permanently deletes your account${st.email ? ` (${esc(st.email)})` : ""}.
+        All your transactions, accounts, categories, budgets and receipts are deleted too. You can't undo this.</p>
+      ${st.hasPassword ? `<label class="field-lbl">Password</label><input class="input" name="password" type="password" autocomplete="current-password" required>` : ""}
+      <button class="btn block primary" style="margin-top:16px;--tc:var(--exp)">Delete my account</button>
+      <button type="button" class="btn block ghost" data-act="sheet-close">Cancel</button>
+    </form>`,
+    onMount: (el, sheet) => {
+      const form = el.querySelector("form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector(".btn.primary");
+        btn.disabled = true;
+        try {
+          await api("/api/auth/account", { method: "DELETE", body: st.hasPassword ? { password: form.password.value } : {} });
+        } catch (err) { toast(err.message, 2600); btn.disabled = false; return; }
+        sheet.close();
+        // The session is gone on the server, so clear it first: sign-out then skips the server logout call.
+        auth.clear();
+        onLogout();
+        toast("Your account was deleted", 2600);
+      });
+    },
+  });
+}
+
 function openAiHelp() {
   const url = `${location.origin}/mcp`;
   // Signed in with the API token itself: it's already here. With a password, the server asks for it again.
@@ -188,13 +222,13 @@ function openAiHelp() {
   });
 }
 
-/** Backup: export everything as JSON, or import a Money Manager .mmbak. */
+/** Backup: export everything as JSON, or import a .mmbak backup. */
 function openBackup() {
   openSheet({
     title: "Backup",
     html: `<div class="sheet-pad backup">
       <button class="row tap" data-b="export">${icons.download}<span class="lbl">Export<span class="sub">Download all your data as a JSON file</span></span></button>
-      <label class="row tap">${icons.upload}<span class="lbl">Import from Money Manager<span class="sub">Choose a .mmbak backup exported from Money Manager</span></span>
+      <label class="row tap">${icons.upload}<span class="lbl">Import a .mmbak backup<span class="sub">Choose a .mmbak backup file</span></span>
         <input type="file" hidden></label>
       <div class="imp"></div>
     </div>`,
@@ -223,7 +257,7 @@ async function previewImport(box, file, sheet) {
   const { counts, warnings, flavor, data } = result;
   box.innerHTML = `
     <div class="imp-card">
-      <b>${esc(file.name)}</b><small>Money Manager ${flavor === "iphone" ? "iPhone" : "Android"} backup${data.settings.currency ? ` · ${esc(data.settings.currency)}` : ""}</small>
+      <b>${esc(file.name)}</b><small>.mmbak ${flavor === "iphone" ? "iPhone" : "Android"} backup${data.settings.currency ? ` · ${esc(data.settings.currency)}` : ""}</small>
       <dl>${Object.entries(IMPORT_LABELS).map(([k, l]) => `<dt>${l}</dt><dd>${(counts[k] ?? 0).toLocaleString()}</dd>`).join("")}</dl>
       ${warnings.map((w) => `<p class="imp-warn">${esc(w)}</p>`).join("")}
     </div>

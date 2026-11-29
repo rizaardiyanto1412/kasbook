@@ -1,7 +1,7 @@
 import MoneybookCore
 import SwiftUI
 
-/// One transaction like Money Manager: category column (name over subcategory), note over account, amount.
+/// One transaction: category column (name over subcategory), note over account, amount.
 struct TxRow: View {
     @Environment(AppModel.self) private var model
     var tx: Transaction

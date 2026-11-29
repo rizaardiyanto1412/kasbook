@@ -14,9 +14,21 @@ run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
 binding = "DB"
 database_name = "moneybook"
 
+# Each account other than the owner keeps its data in a Durable Object of its own (SQLite storage,
+# available on the Workers Free plan). The owner's data stays in D1.
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]
+
 # Optional: store receipt photos in R2 instead of D1 (R2 must be enabled on the account).
 # [[r2_buckets]]
 # binding = "RECEIPTS"
 # bucket_name = "moneybook-receipts"
 
 # API_TOKEN is a secret: the Deploy button asks for it, or `npx wrangler secret put API_TOKEN`.
+# To let anyone create an account, set the secret ALLOW_SIGNUP to "true" (`npx wrangler secret put ALLOW_SIGNUP`).
+# A secret, not a [vars] entry, so this file keeps sign-up closed for everyone who deploys it.

@@ -4,15 +4,15 @@ import os from "node:os";
 import path from "node:path";
 import { beforeEach, test } from "node:test";
 import { createApp } from "../src/app.js";
-import { disk, sqlite } from "../src/node-adapters.js";
+import { nodePlatform, sqlite } from "../src/node-adapters.js";
 
 const TOKEN = "test-token";
 let app: ReturnType<typeof createApp>;
 
 beforeEach(() => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "moneybook-"));
-  const deps = { sql: sqlite(":memory:"), blobs: disk(dir), apiToken: TOKEN };
-  app = createApp(() => deps);
+  const platform = nodePlatform(dir, { ownerToken: TOKEN, allowSignup: false, central: sqlite(":memory:") });
+  app = createApp(() => platform);
 });
 
 async function api(method: string, url: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -177,7 +177,7 @@ test("email + password sign-in creates a session that works like the token", asy
   const open = (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) =>
     api(method, url, body, { Authorization: "", ...headers });
 
-  assert.deepEqual((await open("GET", "/api/auth/status")).json, { hasPassword: false, email: null });
+  assert.deepEqual((await open("GET", "/api/auth/status")).json, { hasPassword: false, email: null, signup: false });
   assert.equal((await open("POST", "/api/auth/login", { email: "a@b.co", password: "whatever1" })).status, 400);
 
   // Only the API token (or a session) can set the login.

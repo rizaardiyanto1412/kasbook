@@ -1,6 +1,6 @@
 # Moneybook for iPhone (web app)
 
-A home-screen web app (PWA) styled after Realbyte's Money Manager. Plain HTML, CSS and
+A home-screen web app (PWA). Plain HTML, CSS and
 ES modules: there is no build step. The server serves this folder as static files on the same
 origin as the API (Cloudflare Workers static assets in production, `serveStatic` in
 `server/src/node.ts` for self-hosting).

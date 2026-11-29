@@ -267,6 +267,65 @@ final class AppModel {
         restartPolling()
     }
 
+    // MARK: Email + password accounts
+
+    /// The open sign-in status of a server (before signing in).
+    func authStatus(server: String) async throws -> APIClient.AuthStatus {
+        guard let c = APIClient(server: server, token: "") else { throw APIError(status: 0, message: "Enter a valid server URL") }
+        return try await c.authStatus()
+    }
+
+    /// The sign-in status of the signed-in user (their own `hasPassword` and `email`).
+    func accountStatus() async throws -> APIClient.AuthStatus {
+        guard let client else { throw APIError(status: 0, message: "Not connected. Set the server in Settings.") }
+        return try await client.authStatus()
+    }
+
+    /// Email + password sign-in; the device session replaces the saved token.
+    func signIn(server: String, email: String, password: String) async throws {
+        guard let c = APIClient(server: server, token: "") else { throw APIError(status: 0, message: "Enter a valid server URL") }
+        let session = try await c.login(email: email.trimmingCharacters(in: .whitespaces), password: password)
+        adoptSession(server: c.baseURL.absoluteString, session: session)
+    }
+
+    /// Creates an account, then signs in with its new session.
+    func register(server: String, email: String, password: String) async throws {
+        guard let c = APIClient(server: server, token: "") else { throw APIError(status: 0, message: "Enter a valid server URL") }
+        let session = try await c.register(email: email.trimmingCharacters(in: .whitespaces), password: password)
+        adoptSession(server: c.baseURL.absoluteString, session: session)
+    }
+
+    /// A new sign-in can be a different user on the same server, so the cache starts empty.
+    private func adoptSession(server: String, session: String) {
+        snapshot = Snapshot(serverURL: server)
+        receiptCache = [:]
+        lastSync = nil
+        configure(server: server, token: session)
+        scheduleCacheSave()
+    }
+
+    /// Deletes the signed-in user's account and all its data on the server, then signs out here.
+    func deleteUserAccount(password: String?) async throws {
+        guard let client else { throw APIError(status: 0, message: "Not connected. Set the server in Settings.") }
+        try await client.deleteAccount(password: password)
+        signOut(endSession: false)
+    }
+
+    /// Forgets the token (Keychain too) and the cached data. Ends a device session on the server (best effort).
+    func signOut(endSession: Bool = true) {
+        if endSession, let old = client, old.token.hasPrefix("s_") { Task { try? await old.logout() } }
+        pollTask?.cancel()
+        saveTask?.cancel()
+        token = ""
+        let account = Self.tokenKeychainAccount
+        Task.detached { Keychain.write(account, "") }
+        snapshot = Snapshot(serverURL: serverURL)
+        receiptCache = [:]
+        lastSync = nil
+        connection = .unconfigured
+        try? FileManager.default.removeItem(at: Self.cacheURL)
+    }
+
     /// Checks a server/token pair without saving it.
     func testConnection(server: String, token: String) async -> Result<String, Error> {
         guard let c = APIClient(server: server, token: token) else { return .failure(APIError(status: 0, message: "Enter a valid server URL and token")) }

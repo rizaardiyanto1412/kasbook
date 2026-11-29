@@ -2,7 +2,7 @@ import AppKit
 import MoneybookCore
 import SwiftUI
 
-/// Settings tab: connection card and Money Manager's icon grid (web/js/views/more.js).
+/// Settings tab: connection card and the icon grid (web/js/views/more.js).
 struct SettingsHome: View {
     @Environment(AppModel.self) private var model
 

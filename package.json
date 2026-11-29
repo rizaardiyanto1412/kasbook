@@ -1,7 +1,7 @@
 {
   "name": "moneybook",
   "private": true,
-  "description": "Money Manager clone: web app, Mac and iPhone apps, REST API and MCP server for your AI.",
+  "description": "Money tracker you can talk to: web app, Mac and iPhone apps, REST API and MCP server for your AI.",
   "scripts": {
     "build": "npm --prefix server ci",
     "deploy": "wrangler deploy"

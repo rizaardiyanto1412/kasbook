@@ -12,38 +12,38 @@ typealias Category = MoneybookCore.Category
 
 /// The web app's colours (web/styles.css `:root`), light and dark.
 enum MB {
-    static let accent = Palette.dynamic(0xff6254, 0xff6254)
-    static let accentPress = Palette.dynamic(0xf04c3e, 0xf04c3e)
-    static let inc = Palette.dynamic(0x1f88ff, 0x3a95ff)
-    static let exp = Palette.dynamic(0xff603b, 0xff6a4a)
-    static let xfer = Palette.dynamic(0x4b4b4b, 0x8a8a8e)
-    static let bg = Palette.dynamic(0xffffff, 0x1c1c1e)
-    static let bg2 = Palette.dynamic(0xf7f7fa, 0x111112)
-    static let fg = Palette.dynamic(0x000000, 0xffffff)
-    static let fgNote = Palette.dynamic(0x4b4b4b, 0xe2e2e4)
-    static let fg2 = Palette.dynamic(0x7b7b7b, 0x9a9a9e)
-    static let fg3 = Palette.dynamic(0x8d8d8d, 0x6e6e73)
-    static let chip = Palette.dynamic(0x8d8d8d, 0x5a5a5e)
-    static let line = Palette.dynamic(0xd5d5d5, 0x2c2c2e)
-    static let today = Palette.dynamic(0x3f4671, 0x5b64a8)
-    static let chrome = Palette.dynamic(0xffffff, 0x2a2a2d)
-    static let sat = Palette.dynamic(0x58a6ff, 0x3a95ff)
-    static let sun = Palette.dynamic(0xff796e, 0xff6a4a)
+    static let accent = Palette.dynamic(0x4b4fd6, 0x7377f5)
+    static let accentPress = Palette.dynamic(0x3d40bf, 0x6064e6)
+    static let inc = Palette.dynamic(0x0a8559, 0x34c98e)
+    static let exp = Palette.dynamic(0xd93b45, 0xff6b70)
+    static let xfer = Palette.dynamic(0x5e6672, 0x9aa1ae)
+    static let bg = Palette.dynamic(0xffffff, 0x16171b)
+    static let bg2 = Palette.dynamic(0xf3f4f8, 0x0e0f12)
+    static let fg = Palette.dynamic(0x111318, 0xf2f3f7)
+    static let fgNote = Palette.dynamic(0x474d59, 0xdadde4)
+    static let fg2 = Palette.dynamic(0x6b7280, 0xa1a7b3)
+    static let fg3 = Palette.dynamic(0x868c98, 0x757b88)
+    static let chip = Palette.dynamic(0x868c98, 0x4f5562)
+    static let line = Palette.dynamic(0xdde0e7, 0x2a2d35)
+    static let today = Palette.dynamic(0x4b4fd6, 0x8d90ff)
+    static let chrome = Palette.dynamic(0xffffff, 0x1f2127)
+    static let sat = Palette.dynamic(0x4b4fd6, 0x8d90ff)
+    static let sun = Palette.dynamic(0xd93b45, 0xff6b70)
     /// Window background around the centred panes.
-    static let desk = Palette.dynamic(0xf7f7fa, 0x0b0b0c)
+    static let desk = Palette.dynamic(0xf3f4f8, 0x0b0c0f)
     static let overlay = Palette.dynamic(0x000000, 0x000000).opacity(0.35)
-    /// Money Manager's pie colours, in slice order.
-    static let chart: [Color] = [0xfd6e63, 0xff9750, 0xfed042, 0xfee700, 0xc1e746, 0x72d36c, 0x66e9db, 0x72b8e3, 0xa588d6, 0xed7ddc, 0xe373a2]
+    /// Pie colours in slice order (same as web/js/views/stats.js).
+    static let chart: [Color] = [0x2a78d6, 0xeb6834, 0x1baf7a, 0xeda100, 0xe87ba4, 0x2e9e3e, 0x6250d6, 0xe34948, 0x16a3b8, 0x9a6b3f, 0x8a93a3]
         .map { Palette.dynamic($0, $0) }
     static func chartColor(_ i: Int) -> Color { chart[i % chart.count] }
 }
 
-/// Money Manager's colour language.
+/// Colours by transaction type, plus the chart slots.
 enum Palette {
     static let income = MB.inc
     static let expense = MB.exp
     static let transfer = MB.xfer
-    static let ai = Color(red: 0.62, green: 0.38, blue: 0.95)
+    static let ai = dynamic(0xb13fcb, 0xd67ff0)
 
     static func color(_ type: TxType) -> Color {
         switch type {

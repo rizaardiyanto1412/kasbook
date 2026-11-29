@@ -84,7 +84,7 @@ function effectiveBudgets(budgets: Row[], amounts: Row[], f: { uid: string; targ
 
 function readAndroid(db: DatabaseSync, warnings: string[]): Normalized {
   const version = (db.prepare("PRAGMA user_version").get() as Row).user_version;
-  if (version < 16) throw new Error(`Backup schema v${version} predates text uids (v16). Open it in a current Money Manager and back up again.`);
+  if (version < 16) throw new Error(`Backup schema v${version} predates text uids (v16). Make a new backup with the current version of the app that made it.`);
   if (version < 18) warnings.push(`Schema v${version}: transactions may lack ctgUid/toAssetUid.`);
   const t = tableNames(db);
   const settings: Record<string, string> = {};
@@ -130,7 +130,7 @@ function readIphone(db: DatabaseSync, warnings: string[]): Normalized {
   const assetCols = columns(db, "ZASSET");
   const txCols = columns(db, "ZINOUTCOME");
   if (!txCols.has("ZUID") || !assetCols.has("ZUID")) {
-    throw new Error("This iPhone backup uses the old integer-id format (app build < 2192). Update Money Manager on the phone and back up again.");
+    throw new Error("This iPhone backup uses the old integer-id format (app build < 2192). Update the app that made it and back up again.");
   }
   const need = (cols: Set<string>, table: string, ...names: string[]) => {
     const found = pick(cols, ...names);
@@ -211,7 +211,7 @@ export function convert(db: DatabaseSync, timezone: string): { flavor: "android"
     flavor = "iphone";
     n = readIphone(db, warnings);
   } else {
-    throw new Error("Not a Money Manager backup (no INOUTCOME/ZINOUTCOME table).");
+    throw new Error("Not a .mmbak backup (no INOUTCOME/ZINOUTCOME table).");
   }
 
   const id = (kind: string, uid: string) => `mm-${kind}-${uid}`;

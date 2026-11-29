@@ -80,6 +80,16 @@ public struct APIClient: Sendable {
     public struct AuthStatus: Decodable, Sendable {
         public var hasPassword: Bool
         public var email: String?
+        /// The server lets new people create an account. Old servers don't send it: false.
+        public var signup: Bool
+
+        private enum CodingKeys: String, CodingKey { case hasPassword, email, signup }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            hasPassword = try c.decode(Bool.self, forKey: .hasPassword)
+            email = try c.decodeIfPresent(String.self, forKey: .email)
+            signup = try c.decodeIfPresent(Bool.self, forKey: .signup) ?? false
+        }
     }
     public func authStatus() async throws -> AuthStatus {
         try await decode(AuthStatus.self, "GET", "api/auth/status")
@@ -88,6 +98,17 @@ public struct APIClient: Sendable {
     public func login(email: String, password: String) async throws -> String {
         struct R: Decodable { var session: String }
         return try await decode(R.self, "POST", "api/auth/login", json: ["email": email, "password": password]).session
+    }
+    /// Creates an account (only when `AuthStatus.signup` is true); returns a device session token, like `login`.
+    public func register(email: String, password: String) async throws -> String {
+        struct R: Decodable { var session: String }
+        return try await decode(R.self, "POST", "api/auth/register", json: ["email": email, "password": password]).session
+    }
+    /// Deletes the signed-in user's account and all its data. `password` is required when the user has one.
+    public func deleteAccount(password: String?) async throws {
+        var body: [String: Any] = [:]
+        if let password { body["password"] = password }
+        _ = try await data("DELETE", "api/auth/account", json: body)
     }
     /// Sets or changes the email + password login. `current` isn't needed when signed in with the API token.
     public func setPassword(email: String, password: String, current: String?) async throws {

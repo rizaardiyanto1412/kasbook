@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The entry form, laid out like the web app (web/js/views/entry.js): Date, Amount, Category, Account,
-/// Note, Description, with Money Manager's docked panel (calculator keypad, category and account grids).
+/// Note, Description, with the docked panel (calculator keypad, category and account grids).
 struct TransactionEditor: View {
     @Environment(AppModel.self) private var model
     var request: EditorRequest
@@ -32,6 +32,7 @@ struct TransactionEditor: View {
     @UIState private var savedCount = 0
     @UIState private var confirmDelete = false
     @UIState private var dropTargeted = false
+    @UIState private var suppressedNote: String?
     @FocusState private var focus: Field?
     @UIState private var keyMonitor = KeyMonitor()
 
@@ -84,6 +85,41 @@ struct TransactionEditor: View {
     }
 
     private func close() { model.editor = nil }
+
+    private var noteSuggestions: [NoteSuggestion] {
+        guard focus == .note, note != suppressedNote else { return [] }
+        return NoteSuggestion.matching(query: note, type: type, in: model.snapshot)
+    }
+
+    private func suggestionMeta(_ item: NoteSuggestion) -> String {
+        let s = model.snapshot
+        var parts: [String] = []
+        if type != .transfer, let cid = item.categoryId, let cat = s.categories[cid] {
+            parts.append(cat.name)
+        }
+        if let acc = s.accounts[item.accountId] {
+            parts.append(acc.name)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func applySuggestion(_ item: NoteSuggestion) {
+        let s = model.snapshot
+        note = item.note
+        if type != .transfer, let cid = item.categoryId, s.categories[cid] != nil {
+            categoryId = cid
+        }
+        if s.accounts[item.accountId] != nil {
+            accountId = item.accountId
+        }
+        if type == .transfer, let tid = item.toAccountId, s.accounts[tid] != nil {
+            toAccountId = tid
+        }
+        if (Double(amount) ?? 0) == 0, item.amount > 0 {
+            amount = item.amount.truncatingRemainder(dividingBy: 1) == 0 ? String(Int64(item.amount)) : String(item.amount)
+        }
+        suppressedNote = item.note
+    }
 
     // MARK: Form
 
@@ -156,6 +192,45 @@ struct TransactionEditor: View {
                     .frame(minHeight: 50)
                     .onSubmit { Task { await save(continuing: false) } }
             } underline: { focus == .note }
+            if !noteSuggestions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(noteSuggestions) { item in
+                        Button { applySuggestion(item) } label: {
+                            HStack(spacing: 8) {
+                                Text(item.note)
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(MB.fg)
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                let meta = suggestionMeta(item)
+                                if !meta.isEmpty {
+                                    Text(meta)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(MB.fg2)
+                                        .lineLimit(1)
+                                }
+                                if item.amount > 0 {
+                                    Text(model.money(item.amount))
+                                        .font(.system(size: 12.5).monospacedDigit())
+                                        .foregroundStyle(tint)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if item.id != noteSuggestions.last?.id {
+                            MB.line.frame(height: 1).padding(.leading, 12)
+                        }
+                    }
+                }
+                .background(MB.bg2, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(MB.line, lineWidth: 1))
+                .padding(.leading, 92)
+                .padding(.trailing, 16)
+                .padding(.top, 6)
+            }
             MB.bg2.frame(height: 10)
                 .overlay(alignment: .top) { MB.line.frame(height: 1) }
                 .bottomLine()
@@ -291,8 +366,8 @@ struct TransactionEditor: View {
             }
             .padding(.leading, 20)
             .frame(height: 42)
-            .foregroundStyle(Palette.dynamic(0xffffff, 0x232428))
-            .background(Palette.dynamic(0x000000, 0x808186))
+            .foregroundStyle(Color.white)
+            .background(Palette.dynamic(0x4b4fd6, 0x2f3170))
             Group {
                 switch kind {
                 case .amount: keypad
@@ -393,7 +468,7 @@ struct TransactionEditor: View {
         if kind == .category { openParent = nil }
     }
 
-    /// Money Manager walks the fields top to bottom: amount → category (or From → To) → account → note.
+    /// The form walks the fields top to bottom: amount → category (or From → To) → account → note.
     private func next(after kind: Panel) -> Panel? {
         if type == .transfer {
             if kind == .amount { return accountId == nil ? .account : toAccountId == nil ? .to : nil }

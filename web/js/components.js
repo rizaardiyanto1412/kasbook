@@ -21,7 +21,7 @@ export function txRow(t, { accountId, balances } = {}) {
       cls = incoming ? "inc" : "exp";
     }
   }
-  // Like Money Manager: category column (name over sub-category), then note over account.
+  // Category column (name over sub-category), then note over account.
   // A transfer without a note shows its "From → To" line as the title.
   const catName = t.type === "transfer" ? "Transfer" : info.name;
   const title = t.note ? esc(t.note) : t.type === "transfer" ? accLine : "";
@@ -36,7 +36,7 @@ export function txRow(t, { accountId, balances } = {}) {
   </div>`;
 }
 
-/** Group a (date-desc) list by day with Money Manager style headers. */
+/** Group a (date-desc) list by day with day headers. */
 export function dayList(list, opts = {}) {
   if (!list.length) return `<div class="empty"><span class="big">🧾</span>${esc(opts.emptyText || "No transactions")}</div>`;
   const days = new Map();

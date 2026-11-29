@@ -41,7 +41,7 @@ public struct BudgetLine: Identifiable, Equatable, Sendable {
     public var ratio: Double { budget > 0 ? spent / budget : 0 }
     /// True when the applicable budget is a this-month override.
     public var isMonthOverride: Bool { budgetRow?.month != nil }
-    /// Total line with no total budget of its own: Money Manager shows the sum of category budgets.
+    /// Total line with no total budget of its own: show the sum of category budgets.
     public var isSynthetic: Bool { categoryId == nil && budgetRow == nil && budget > 0 }
 }
 

@@ -41,7 +41,7 @@ const DEFAULT_GROUPS: [string, string][] = [
   ["Insurance", "asset"], ["Others", "asset"],
 ];
 const DEFAULT_ACCOUNTS: [string, string][] = [["Cash", "Cash"], ["Bank Account", "Accounts"], ["Card", "Card"]];
-// Mirrors Money Manager's English seed data (see docs/realbyte-analysis.md §3).
+// Starter accounts and categories for a new ledger.
 const DEFAULT_EXPENSE: [string, string, string[]][] = [
   ["🍜", "Food", ["Lunch", "Dinner", "Eating out", "Beverages"]],
   ["👬🏻", "Social Life", ["Friend", "Fellowship", "Alumni", "Dues"]],
@@ -417,7 +417,7 @@ export async function listTransactions(sql: Sql, query: TxQuery) {
 
 /**
  * Resolves {month: 'YYYY-MM'} or {from,to} into an inclusive date range, honoring month_start_day.
- * Like Money Manager, a start day < 20 names the period after the month it starts in
+ * A start day < 20 names the period after the month it starts in
  * (S=10: "March" = Mar 10–Apr 9) and >= 20 after the month it ends in (S=25: "March" = Feb 25–Mar 24).
  */
 export function resolvePeriod(q: { month?: string; from?: string; to?: string }, settings: Record<string, string>) {

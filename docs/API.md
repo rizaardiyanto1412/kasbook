@@ -4,7 +4,27 @@ Base URL: the Worker URL (e.g. `https://moneybook.<you>.workers.dev`) or a self-
 Source of truth: `server/src/service.ts` (logic) and `server/src/app.ts` (routes).
 
 ## Auth
-Every `/api/*` request needs `Authorization: Bearer <API_TOKEN>`. `GET /api/receipts/...` also accepts `?token=` so `<img>` tags work.
+A server holds one or more **accounts**. Each account has its own ledger: every endpoint below reads and writes
+only the signed-in account's data.
+
+Every `/api/*` request needs `Authorization: Bearer <token>`. The token is one of these:
+- a **session** (`s_…`) from `POST /api/auth/login` or `POST /api/auth/register`;
+- the account's **API token** (`mb_…`, shown by `POST /api/auth/api-token`), for AI/MCP clients and scripts;
+- the server's `API_TOKEN`, which is the API token of the **owner** account (the first account).
+
+`GET /api/receipts/...` also accepts `?token=` so `<img>` tags work.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /api/auth/status | no auth needed. `{hasPassword, email, signup}`. Signed in: this account. Signed out: `email` is null, `hasPassword` says whether email sign-in exists, `signup` whether anyone can create an account |
+| POST | /api/auth/register | no auth. `{email, password (≥ 8)}` → 201 `{session}`. 403 when sign-up is closed, 409 when the email is taken, 429 after 5 sign-ups per hour from one address |
+| POST | /api/auth/login | no auth. `{email, password}` → `{session}`. Locks for 15 minutes after 5 wrong passwords |
+| PUT | /api/auth/password | `{email, password, current}`; `current` is not needed with an API token |
+| POST | /api/auth/api-token | `{password}` (not needed with an API token) → `{token}` |
+| POST | /api/auth/logout, /api/auth/logout-all | ends this session, or every session of this account |
+| DELETE | /api/auth/account | `{password}` when the account has one. Deletes the account and all its data. The owner account can't be deleted |
+
+Sign-up is closed unless the server sets `ALLOW_SIGNUP=true` (a Worker secret, or an environment variable for Docker).
 
 ## Data model (all ids are UUID strings; clients may supply their own `id` on create)
 - **account_groups** `{id, name, kind: asset|liability|card, sort, updated_at, deleted}`
@@ -40,7 +60,8 @@ Returns all rows (including deleted tombstones) with `updated_at >= since`. Star
 Errors: `{error: "message"}` with 400/401/404. Unknown names return the list of valid options in the message.
 
 ## MCP
-`POST /mcp` (Bearer header) or `POST /mcp/<API_TOKEN>` (token in URL, for claude.ai custom connectors). Streamable HTTP, stateless.
+`POST /mcp` (Bearer header) or `POST /mcp/<API token>` (token in URL, for claude.ai custom connectors). Streamable HTTP, stateless.
+Only API tokens open MCP, not sessions. The tools work on the token's account.
 Tools: `get_setup, add_transaction, add_transactions, list_transactions, update_transaction, delete_transaction, get_summary, get_balances, set_budget, create_category, create_account`.
 
 ## Running locally

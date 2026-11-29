@@ -1,76 +1,137 @@
-import { createApp } from "./app.js";
-import type { Blobs, Deps, Sql } from "./db.js";
-import { ApiError } from "./service.js";
+import { DurableObject } from "cloudflare:workers";
+import { createApp, createLedgerApp } from "./app.js";
+import { OWNER, sqlBlobs, type Blobs, type Deps, type Platform, type Sql } from "./db.js";
 
-// Cloudflare Workers entry: D1 for data, static assets for the web app, and receipt
-// photos in R2 when the RECEIPTS bucket is bound (otherwise in a D1 table).
+// Cloudflare Workers entry. D1 holds the accounts and the owner's ledger (the data of a server that
+// predates accounts stays where it was). Every other account gets a Durable Object of its own (class
+// Ledger) with the same tables in its private SQLite storage. Receipt photos go to R2 when the RECEIPTS
+// bucket is bound (under users/<id>/ for accounts), otherwise into the ledger's own `blobs` table.
 
 interface Env {
   DB: D1Database;
+  LEDGER: DurableObjectNamespace<Ledger>;
   RECEIPTS?: R2Bucket;
   API_TOKEN: string;
+  /** "true" lets anyone create an account. Set it as a secret so deploys keep it. */
+  ALLOW_SIGNUP?: string;
 }
+
+/** D1 and Durable Object SQL take no booleans or undefined. */
+const bindable = (params: unknown[]) => params.map((p) => (p === undefined ? null : typeof p === "boolean" ? (p ? 1 : 0) : p));
 
 function d1(db: D1Database): Sql {
   return {
     async all(query, ...params) {
-      return (await db.prepare(query).bind(...params).all()).results as any[];
+      return (await db.prepare(query).bind(...bindable(params)).all()).results as any[];
     },
     async first(query, ...params) {
-      return (await db.prepare(query).bind(...params).first()) as any;
+      return (await db.prepare(query).bind(...bindable(params)).first()) as any;
     },
     async run(query, ...params) {
-      await db.prepare(query).bind(...params).run();
+      await db.prepare(query).bind(...bindable(params)).run();
     },
     async batch(statements) {
-      if (statements.length) await db.batch(statements.map((s) => db.prepare(s.query).bind(...s.params)));
+      if (statements.length) await db.batch(statements.map((s) => db.prepare(s.query).bind(...bindable(s.params))));
     },
   };
 }
 
-function r2(bucket: R2Bucket): Blobs {
+function doSql(storage: DurableObjectStorage): Sql {
+  const exec = (query: string, params: unknown[]) => storage.sql.exec(query, ...(bindable(params) as SqlStorageValue[])).toArray();
+  return {
+    async all(query, ...params) {
+      return exec(query, params) as any[];
+    },
+    async first(query, ...params) {
+      return (exec(query, params)[0] ?? null) as any;
+    },
+    async run(query, ...params) {
+      exec(query, params);
+    },
+    async batch(statements) {
+      storage.transactionSync(() => {
+        for (const s of statements) exec(s.query, s.params);
+      });
+    },
+  };
+}
+
+function r2(bucket: R2Bucket, prefix = ""): Blobs {
   return {
     async put(key, body, contentType) {
-      await bucket.put(key, body, { httpMetadata: { contentType } });
+      await bucket.put(prefix + key, body, { httpMetadata: { contentType } });
     },
     async get(key) {
-      const obj = await bucket.get(key);
+      const obj = await bucket.get(prefix + key);
       return obj ? { body: obj.body, contentType: obj.httpMetadata?.contentType ?? "application/octet-stream" } : null;
     },
     async delete(key) {
-      await bucket.delete(key);
+      await bucket.delete(prefix + key);
     },
   };
 }
 
-/** Receipts stored in D1 itself, for accounts without R2 enabled (rows are capped at 2 MB). */
-function d1Blobs(db: D1Database): Blobs {
-  return {
-    async put(key, body, contentType) {
-      if (body.byteLength > 1_900_000) throw new ApiError(413, "Receipt too large for D1 storage (max ~1.9 MB); enable R2 or shrink the photo");
-      await db.prepare("INSERT OR REPLACE INTO blobs (key, content_type, data) VALUES (?,?,?)").bind(key, contentType, body).run();
-    },
-    async get(key) {
-      const row = await db.prepare("SELECT content_type, data FROM blobs WHERE key=?").bind(key).first<{ content_type: string; data: number[] | ArrayBuffer }>();
-      if (!row) return null;
-      const data = row.data instanceof ArrayBuffer ? row.data : new Uint8Array(row.data).buffer;
-      return { body: data, contentType: row.content_type };
-    },
-    async delete(key) {
-      await db.prepare("DELETE FROM blobs WHERE key=?").bind(key).run();
-    },
-  };
+/** One account's ledger. Reachable only through the Worker, which signs the caller in first. */
+export class Ledger extends DurableObject<Env> {
+  private app?: ReturnType<typeof createLedgerApp>;
+
+  async fetch(req: Request): Promise<Response> {
+    const userId = req.headers.get("x-moneybook-user") ?? "";
+    if (!userId || userId === OWNER) return new Response("Bad request", { status: 400 });
+    if (new URL(req.url).pathname === "/__drop") {
+      if (this.env.RECEIPTS) {
+        const prefix = `users/${userId}/`;
+        let cursor: string | undefined;
+        do {
+          const page = await this.env.RECEIPTS.list({ prefix, cursor });
+          if (page.objects.length) await this.env.RECEIPTS.delete(page.objects.map((o) => o.key));
+          cursor = page.truncated ? page.cursor : undefined;
+        } while (cursor);
+      }
+      await this.ctx.storage.deleteAll();
+      this.app = undefined;
+      return Response.json({ ok: true });
+    }
+    if (!this.app) {
+      const sql = doSql(this.ctx.storage);
+      const deps: Deps = { sql, blobs: this.env.RECEIPTS ? r2(this.env.RECEIPTS, `users/${userId}/`) : sqlBlobs(sql) };
+      this.app = createLedgerApp(() => deps);
+    }
+    return this.app.fetch(req);
+  }
 }
 
-// Keep one Sql wrapper per isolate so migrate() only runs once.
-let cached: { db: D1Database; deps: Deps } | undefined;
+// One D1 wrapper and owner ledger per isolate, so migrations run once.
+let cached: { db: D1Database; sql: Sql; owner: ReturnType<typeof createLedgerApp> } | undefined;
 
-const app = createApp((c) => {
+const app = createApp((c): Platform => {
   const env = c.env as Env;
   if (!cached || cached.db !== env.DB) {
-    cached = { db: env.DB, deps: { sql: d1(env.DB), blobs: env.RECEIPTS ? r2(env.RECEIPTS) : d1Blobs(env.DB), apiToken: env.API_TOKEN } };
+    const sql = d1(env.DB);
+    const deps: Deps = { sql, blobs: env.RECEIPTS ? r2(env.RECEIPTS) : sqlBlobs(sql) };
+    cached = { db: env.DB, sql, owner: createLedgerApp(() => deps) };
   }
-  return cached.deps;
+  const { sql, owner } = cached;
+  const stub = (userId: string) => env.LEDGER.get(env.LEDGER.idFromName(userId));
+  const tagged = (req: Request, userId: string) => {
+    const out = new Request(req);
+    out.headers.set("x-moneybook-user", userId);
+    return out;
+  };
+  return {
+    central: sql,
+    ownerToken: env.API_TOKEN ?? "",
+    allowSignup: env.ALLOW_SIGNUP === "true",
+    async ledger(userId, req) {
+      if (userId === OWNER) return owner.fetch(req);
+      return stub(userId).fetch(tagged(req, userId));
+    },
+    async dropLedger(userId) {
+      if (userId === OWNER) throw new Error("The owner's ledger can't be dropped");
+      const res = await stub(userId).fetch(tagged(new Request("https://ledger/__drop", { method: "POST" }), userId));
+      if (!res.ok) throw new Error(`Could not delete the account's data (${res.status})`);
+    },
+  };
 });
 
 export default app;

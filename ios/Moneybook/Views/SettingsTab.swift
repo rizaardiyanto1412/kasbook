@@ -1,7 +1,7 @@
 import MoneybookClient
 import SwiftUI
 
-/// Settings tab: Money Manager's icon grid (web/js/views/more.js).
+/// Settings tab: the icon grid (web/js/views/more.js).
 struct SettingsTab: View {
     @Environment(AppModel.self) private var model
     enum Page: Hashable { case configuration, accounts, budgets, categories(CategoryType) }
@@ -10,12 +10,12 @@ struct SettingsTab: View {
     @State private var pickCategoryType = false
     @State private var confirmLogout = false
 
-    enum SheetKind: String, Identifiable { case ai, backup, password; var id: String { rawValue } }
+    enum SheetKind: String, Identifiable { case ai, backup, password, deleteAccount; var id: String { rawValue } }
 
     private let grid: [(String, String, String)] = [
         ("config", "Configuration", "gear"), ("accounts", "Accounts", "accounts"), ("budgets", "Budget", "budget"), ("cats", "Category", "list"),
         ("sync", "Sync", "refresh"), ("ai", "AI Assistant", "sparkle"), ("backup", "Backup", "download"), ("password", "Password", "lock"),
-        ("logout", "Log out", "logout"),
+        ("logout", "Log out", "logout"), ("delete", "Delete account", "trash"),
     ]
 
     var body: some View {
@@ -36,12 +36,12 @@ struct SettingsTab: View {
                                 .padding(.vertical, 20)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(PressStyle(pressed: MM.dyn(0xefeff2, 0x2c2c2e)))
+                            .buttonStyle(PressStyle(pressed: MM.dyn(0xe9ebf0, 0x2a2d35)))
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    Text("Moneybook · Money Manager clone").font(.system(size: 12)).foregroundStyle(MM.fg3).padding(.top, 8).padding(.bottom, 20)
+                    Text("Moneybook").font(.system(size: 12)).foregroundStyle(MM.fg3).padding(.top, 8).padding(.bottom, 20)
                 }
             }
             .background(MM.bg)
@@ -59,6 +59,7 @@ struct SettingsTab: View {
             case .ai: AIHelpSheet()
             case .backup: BackupSheet()
             case .password: PasswordSheet()
+            case .deleteAccount: DeleteAccountSheet()
             }
         }
         .sheet(isPresented: $pickCategoryType) {
@@ -101,6 +102,7 @@ struct SettingsTab: View {
         case "ai": sheet = .ai
         case "backup": sheet = .backup
         case "password": sheet = .password
+        case "delete": sheet = .deleteAccount
         default: confirmLogout = true
         }
     }
@@ -530,8 +532,8 @@ struct BackupSheet: View {
                         .disabled(busy)
                 }
                 Line()
-                Link(destination: URL(string: model.serverURL) ?? URL(string: "https://github.com/rizaardiyanto1412/moneybook#import-from-money-manager")!) {
-                    row("upload", "Import from Money Manager", "Open the web app → Settings → Backup and choose your .mmbak")
+                Link(destination: URL(string: model.serverURL) ?? URL(string: "https://github.com/rizaardiyanto1412/moneybook#import-a-mmbak-backup")!) {
+                    row("upload", "Import a .mmbak backup", "Open the web app → Settings → Backup and choose your .mmbak file")
                 }
             }
             .buttonStyle(PressStyle())
@@ -608,7 +610,7 @@ struct PasswordSheet: View {
         .background(MM.bg)
         .presentationDetents([.large])
         .task {
-            status = try? await model.authStatus(server: model.serverURL)
+            status = try? await model.accountStatus()
             if email.isEmpty { email = status?.email ?? model.email }
         }
         .confirmationDialog("Sign out all devices?", isPresented: $confirmAll, titleVisibility: .visible) {
@@ -629,6 +631,67 @@ struct PasswordSheet: View {
             try await model.setPassword(email: email, password: password, current: needCurrent ? current : nil)
             dismiss()
             model.toast(has ? "Password changed" : "Sign-in set up. Use it on your other devices.", seconds: 2.6)
+        } catch let e {
+            error = e.localizedDescription
+        }
+    }
+}
+
+/// Deletes the signed-in user's account and everything in it (App Store guideline 5.1.1(v)).
+struct DeleteAccountSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var status: APIClient.AuthStatus?
+    @State private var password = ""
+    @State private var error = ""
+    @State private var busy = false
+
+    var body: some View {
+        // Ask for the password unless the server says this user has none.
+        let askPassword = status?.hasPassword ?? true
+        VStack(spacing: 0) {
+            SheetHeader(title: "Delete account")
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("This permanently deletes your account and all its transactions, accounts, categories, budgets and receipts. You can't undo this.")
+                        .font(.system(size: 15)).foregroundStyle(MM.fg2).lineSpacing(3)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 2).padding(.top, 2)
+                    if let e = status?.email ?? (model.email.isEmpty ? nil : model.email) {
+                        Text("Account: \(e)").font(.system(size: 15, weight: .medium)).foregroundStyle(MM.fg)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 2).padding(.top, 10)
+                    }
+                    if askPassword {
+                        FieldLabel("Password")
+                        InputField(placeholder: "Enter your password to confirm", text: $password, secure: true)
+                            .textContentType(.password).submitLabel(.done)
+                    }
+                    Text(error).font(.system(size: 14)).foregroundStyle(MM.exp).frame(minHeight: 20).padding(.top, 10)
+                    Group {
+                        if busy { ProgressView().tint(.white).frame(maxWidth: .infinity, minHeight: 48).background(MM.exp, in: RoundedRectangle(cornerRadius: 10)) }
+                        else { MMButton(title: "Delete account", tint: MM.exp) { Task { await delete(askPassword: askPassword) } } }
+                    }
+                    .padding(.top, 4)
+                    MMButton(title: "Cancel", kind: .ghost) { dismiss() }.padding(.top, 10).disabled(busy)
+                }
+                .padding(14)
+            }
+        }
+        .background(MM.bg)
+        .presentationDetents([.large])
+        .interactiveDismissDisabled(busy)
+        .task { status = try? await model.accountStatus() }
+    }
+
+    private func delete(askPassword: Bool) async {
+        guard !busy else { return }
+        if status?.hasPassword == true && password.isEmpty { error = "Enter your password."; return }
+        busy = true
+        error = ""
+        defer { busy = false }
+        do {
+            try await model.deleteUserAccount(password: askPassword && !password.isEmpty ? password : nil)
+            dismiss()
+            model.toast("Account deleted", seconds: 2.6)
         } catch let e {
             error = e.localizedDescription
         }

@@ -5,13 +5,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
-import type { Deps } from "./db.js";
-import { disk, sqlite } from "./node-adapters.js";
+import { nodePlatform } from "./node-adapters.js";
 
 // Self-hosted entry (VPS / local dev): SQLite file + receipts on disk.
 //   DATA_DIR   where moneybook.db, receipts/ and token live (default ./data)
 //   API_TOKEN  bearer token; generated and saved to DATA_DIR/token when unset
 //   PORT       default 8787
+//   ALLOW_SIGNUP  "true" lets anyone create an account (default: only the owner, with the API token)
 
 const dataDir = path.resolve(process.env.DATA_DIR ?? "data");
 fs.mkdirSync(path.join(dataDir, "receipts"), { recursive: true });
@@ -25,8 +25,8 @@ function loadToken(): string {
   return token;
 }
 
-const deps: Deps = { sql: sqlite(path.join(dataDir, "moneybook.db")), blobs: disk(dataDir), apiToken: loadToken() };
-const app = createApp(() => deps);
+const platform = nodePlatform(dataDir, { ownerToken: loadToken(), allowSignup: process.env.ALLOW_SIGNUP === "true" });
+const app = createApp(() => platform);
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web");
 const webRoot = path.relative(process.cwd(), webDir) || ".";

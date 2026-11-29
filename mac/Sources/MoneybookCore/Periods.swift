@@ -76,7 +76,7 @@ public enum Periods {
     }
 
     /// The period a "month" covers, honoring month_start_day S (1…28), matching the server and
-    /// Money Manager: with S < 20 "2026-03" runs Mar S – Apr S-1; with S >= 20 a period is named
+    /// With S < 20 "2026-03" runs Mar S – Apr S-1; with S >= 20 a period is named
     /// after the month it ends in, so "2026-03" runs Feb S – Mar S-1.
     public static func month(_ ym: YearMonth, startDay: Int = 1) -> Period {
         let s = min(max(startDay, 1), 28)

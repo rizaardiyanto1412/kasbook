@@ -6,34 +6,34 @@ import UIKit
 typealias Transaction = MoneybookCore.Transaction
 typealias Category = MoneybookCore.Category
 
-/// Money Manager's "white" theme, the same values as the web app (web/styles.css).
+/// Moneybook's colours: ink-indigo accent, green income, red expense. Same values as web/styles.css.
 enum MM {
-    static let accent = dyn(0xff6254, 0xff6254)
-    static let accentPress = dyn(0xf04c3e, 0xf04c3e)
-    static let inc = dyn(0x1f88ff, 0x3a95ff)
-    static let exp = dyn(0xff603b, 0xff6a4a)
-    static let xfer = dyn(0x4b4b4b, 0x8a8a8e)
-    static let bg = dyn(0xffffff, 0x1c1c1e)
-    static let bg2 = dyn(0xf7f7fa, 0x111112)
-    static let fg = dyn(0x000000, 0xffffff)
-    static let fgNote = dyn(0x4b4b4b, 0xe2e2e4)
-    static let fg2 = dyn(0x7b7b7b, 0x9a9a9e)
-    static let fg3 = dyn(0x8d8d8d, 0x6e6e73)
-    static let chip = dyn(0x8d8d8d, 0x5a5a5e)
-    static let line = dyn(0xd5d5d5, 0x2c2c2e)
-    static let today = dyn(0x3f4671, 0x5b64a8)
-    static let chrome = dyn(0xffffff, 0x2a2a2d)
-    static let tabBar = dyn(0xf7f7fa, 0x2a2a2d)
-    static let tabIdle = dyn(0xa5a5a5, 0xa5a5a5)
-    static let sat = dyn(0x58a6ff, 0x3a95ff)
-    static let sun = dyn(0xff796e, 0xff6a4a)
-    static let label = dyn(0x747474, 0x9a9a9e)
+    static let accent = dyn(0x4b4fd6, 0x7377f5)
+    static let accentPress = dyn(0x3d40bf, 0x6064e6)
+    static let inc = dyn(0x0a8559, 0x34c98e)
+    static let exp = dyn(0xd93b45, 0xff6b70)
+    static let xfer = dyn(0x5e6672, 0x9aa1ae)
+    static let bg = dyn(0xffffff, 0x16171b)
+    static let bg2 = dyn(0xf3f4f8, 0x0e0f12)
+    static let fg = dyn(0x111318, 0xf2f3f7)
+    static let fgNote = dyn(0x474d59, 0xdadde4)
+    static let fg2 = dyn(0x6b7280, 0xa1a7b3)
+    static let fg3 = dyn(0x868c98, 0x757b88)
+    static let chip = dyn(0x868c98, 0x4f5562)
+    static let line = dyn(0xdde0e7, 0x2a2d35)
+    static let today = dyn(0x4b4fd6, 0x8d90ff)
+    static let chrome = dyn(0xffffff, 0x1f2127)
+    static let tabBar = dyn(0xf3f4f8, 0x1f2127)
+    static let tabIdle = dyn(0xa0a6b1, 0x7d8390)
+    static let sat = dyn(0x4b4fd6, 0x8d90ff)
+    static let sun = dyn(0xd93b45, 0xff6b70)
+    static let label = dyn(0x6b7280, 0xa1a7b3)
     static let warn = dyn(0xf5a524, 0xf5a524)
-    static let pressed = dyn(0xfff1ed, 0x3a2a28)
-    static let ai = dyn(0xa970ff, 0xa970ff)
+    static let pressed = dyn(0xeeeefc, 0x26284a)
+    static let ai = dyn(0xb13fcb, 0xd67ff0)
 
-    /// Pie colours in slice order (Money Manager's Highcharts palette).
-    static let chart: [Color] = [0xfd6e63, 0xff9750, 0xfed042, 0xfee700, 0xc1e746, 0x72d36c, 0x66e9db, 0x72b8e3, 0xa588d6, 0xed7ddc, 0xe373a2]
+    /// Pie colours in slice order (same as web/js/views/stats.js).
+    static let chart: [Color] = [0x2a78d6, 0xeb6834, 0x1baf7a, 0xeda100, 0xe87ba4, 0x2e9e3e, 0x6250d6, 0xe34948, 0x16a3b8, 0x9a6b3f, 0x8a93a3]
         .map { dyn($0, $0) }
     static func chartColor(_ i: Int) -> Color { chart[i % chart.count] }
 
@@ -60,7 +60,7 @@ enum Fmt {
     static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     static let dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-    /// "Rp 13,170,000" / "Rp -9,279,900": narrow symbol, a space, then the number (Money Manager's style).
+    /// "Rp 13,170,000" / "Rp -9,279,900": narrow symbol, a space, then the number .
     static func money(_ v: Double, _ currency: String) -> String {
         let sign = v < 0 ? "-" : ""
         return "\(symbol(currency)) \(sign)\(num(abs(v), currency))"
@@ -243,7 +243,7 @@ struct MonthSwitcher: View {
     }
 }
 
-/// Text tabs with a coral underline (Daily / Calendar / …).
+/// Text tabs with an accent underline (Daily / Calendar / …).
 struct SubTabs<T: Hashable>: View {
     var items: [(T, String)]
     @Binding var selection: T

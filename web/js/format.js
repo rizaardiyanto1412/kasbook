@@ -12,7 +12,7 @@ export function setCurrency(code, places = "") {
   if (code === currency && places === decimals && fmt) return;
   currency = code || "USD";
   decimals = places || "";
-  // narrowSymbol: "Rp" instead of "IDR", "₩" instead of "KRW", like Money Manager.
+  // narrowSymbol: "Rp" instead of "IDR", "₩" instead of "KRW".
   try { fmt = new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol" }); }
   catch { currency = "USD"; fmt = new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol" }); }
   const digits = decimals !== "" ? Number(decimals) : NO_CENTS.has(currency) ? 0 : fmt.resolvedOptions().maximumFractionDigits;
@@ -23,7 +23,7 @@ setCurrency("USD");
 
 export const getCurrency = () => currency;
 export const fractionDigits = () => fmt.resolvedOptions().maximumFractionDigits;
-/** "$ 1,234.50" — Money Manager puts a space between the symbol and the number. */
+/** "$ 1,234.50" — a space between the symbol and the number. */
 export function money(n) {
   const parts = fmt.formatToParts(Math.round((n || 0) * 100) / 100);
   const i = parts.findIndex((p) => p.type === "currency");

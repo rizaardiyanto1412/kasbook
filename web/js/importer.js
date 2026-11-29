@@ -1,4 +1,4 @@
-// Money Manager backup import, done in the browser: the .mmbak (a raw SQLite file) is opened with sql.js,
+// .mmbak backup import, done in the browser: the .mmbak (a raw SQLite file) is opened with sql.js,
 // converted by the same code the CLI importer uses (mmbak.js, built from server/scripts/mmbak.ts)
 // and uploaded to /api/import in chunks.
 
@@ -46,7 +46,7 @@ export async function readBackup(file, timezone) {
   let bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = await gunzip(bytes);
   if (new TextDecoder().decode(bytes.subarray(0, SQLITE_MAGIC.length)) !== SQLITE_MAGIC) {
-    throw new Error("This isn't a Money Manager backup. Export one from Money Manager → Backup → Export.");
+    throw new Error("This isn't a .mmbak backup file. Choose a .mmbak file.");
   }
   const SQL = await loadSqlJs();
   const db = new SQL.Database(bytes);

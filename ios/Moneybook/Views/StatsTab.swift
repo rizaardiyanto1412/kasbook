@@ -1,7 +1,7 @@
 import MoneybookCore
 import SwiftUI
 
-/// Stats tab: Stats (pie by category) / Budget / Note, like Money Manager (web/js/views/stats.js).
+/// Stats tab: Stats (pie by category) / Budget / Note (web/js/views/stats.js).
 struct StatsTab: View {
     @Environment(AppModel.self) private var model
     enum View3: String { case stats, budget, note }
@@ -26,7 +26,7 @@ struct StatsTab: View {
                         }
                         .padding(.horizontal, 8)
                         .frame(minWidth: 46, minHeight: 30)
-                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(dyn(0xa2a2a2), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(dyn(0xa0a6b1), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 9)
@@ -36,7 +36,7 @@ struct StatsTab: View {
                 if view != .budget {
                     SubTabs(items: [(CategoryType.income, "Income \(Fmt.money(t.income, model.currency))"),
                                     (CategoryType.expense, "Expenses \(Fmt.money(t.expense, model.currency))")],
-                            selection: $type, fontSize: 13.5, height: 42, idle: dyn(0xa2a2a2), boldSelected: false)
+                            selection: $type, fontSize: 13.5, height: 42, idle: dyn(0xa0a6b1), boldSelected: false)
                 }
             }
             .background(MM.chrome)
@@ -161,7 +161,7 @@ struct NoteRoute: Hashable {
     var period: Period
 }
 
-/// Totals per note text, like Money Manager's Note tab.
+/// Totals per note text (the Note tab).
 struct NoteList: View {
     @Environment(AppModel.self) private var model
     var txs: [Transaction]
@@ -278,7 +278,7 @@ struct CategoryPage: View {
     }
 }
 
-/// Pie with outside labels and leader lines (Money Manager draws it with Highcharts).
+/// Pie with outside labels and leader lines.
 /// Same geometry as the web app's SVG: a 440×300 canvas scaled to the width.
 struct PieChart: View {
     var rows: [CategorySlice]

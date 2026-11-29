@@ -1,4 +1,4 @@
-// Full-screen transaction form (new + edit), Money Manager style.
+// Full-screen transaction form (new + edit).
 
 import { api, receiptUrl } from "../api.js";
 import { accounts, account, categoryTree, category, db, groups, sync, upsertLocal, removeLocal } from "../store.js";
@@ -151,7 +151,7 @@ function mount(el, page, s, editing) {
       : accountPanel(kind === "to" ? s.to_account_id : s.account_id, kind === "to" ? s.account_id : null);
     form.querySelector(`[data-act=pick-${kind}]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  // Money Manager walks the fields top to bottom: amount → category (or From → To) → account → note.
+  // The form walks the fields top to bottom: amount → category (or From → To) → account → note.
   const next = (kind) => {
     if (s.type === "transfer") {
       if (kind === "amount") return !s.account_id ? "account" : !s.to_account_id ? "to" : null;
@@ -208,8 +208,68 @@ function mount(el, page, s, editing) {
   form.addEventListener("input", (e) => {
     const t = e.target;
     if (t.name === "amount" || t.name === "note" || t.name === "description") s[t.name] = t.value;
+    if (t.name === "note") { s.suppressedNote = null; paintSuggestions(); }
     if (t.name === "description") autosize(t);
   });
+  form.addEventListener("focusin", (e) => {
+    if (e.target.name === "note") paintSuggestions();
+  });
+  form.addEventListener("focusout", (e) => {
+    if (e.target.name === "note") setTimeout(() => { const box = form.querySelector(".note-sugs"); if (box) box.hidden = true; }, 150);
+  });
+  form.addEventListener("mousedown", (e) => {
+    const btn = e.target.closest(".note-sug");
+    if (!btn) return;
+    e.preventDefault();
+    const tx = db.transactions.get(btn.dataset.sug);
+    if (!tx) return;
+    s.note = (tx.note || "").trim();
+    if (s.type !== "transfer" && tx.category_id && db.categories.has(tx.category_id)) s.category_id = tx.category_id;
+    if (tx.account_id && db.accounts.has(tx.account_id)) s.account_id = tx.account_id;
+    if (s.type === "transfer" && tx.to_account_id && db.accounts.has(tx.to_account_id)) s.to_account_id = tx.to_account_id;
+    if (!(parseAmount(s.amount) > 0) && tx.amount > 0) s.amount = String(tx.amount);
+    s.suppressedNote = s.note;
+    paint();
+  });
+
+  function matchingSuggestions() {
+    const q = (s.note || "").trim().toLowerCase();
+    if (!q || s.note === s.suppressedNote) return [];
+    const best = new Map();
+    for (const tx of db.transactions.values()) {
+      if (tx.deleted || tx.type !== s.type) continue;
+      const trimmed = (tx.note || "").trim();
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      if (!lower.includes(q)) continue;
+      const prev = best.get(lower);
+      if (!prev || tx.date > prev.tx.date || (tx.date === prev.tx.date && (tx.updated_at || 0) > (prev.tx.updated_at || 0))) {
+        best.set(lower, { tx, trimmed, isPrefix: lower.startsWith(q) });
+      }
+    }
+    return [...best.values()]
+      .sort((a, b) => (a.isPrefix !== b.isPrefix ? (a.isPrefix ? -1 : 1) : b.tx.date.localeCompare(a.tx.date)))
+      .slice(0, 5);
+  }
+
+  function paintSuggestions() {
+    const box = form.querySelector(".note-sugs");
+    if (!box) return;
+    const list = matchingSuggestions();
+    if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+    const sym = currencySymbol(getCurrency());
+    box.hidden = false;
+    box.innerHTML = list.map(({ tx, trimmed }) => {
+      const parts = [];
+      if (s.type !== "transfer" && tx.category_id) { const c = category(tx.category_id); if (c) parts.push(c.name); }
+      const a = account(tx.account_id);
+      if (a) parts.push(a.name);
+      const amt = tx.amount > 0 ? `<span class="sug-amt">${esc(sym)} ${esc(grouped(String(tx.amount)))}</span>` : "";
+      return `<button type="button" class="note-sug" data-sug="${esc(tx.id)}">
+        <span class="sug-main"><span class="sug-note">${esc(trimmed)}</span>${parts.length ? `<span class="sug-meta">${esc(parts.join(" · "))}</span>` : ""}</span>${amt}
+      </button>`;
+    }).join("");
+  }
   form.addEventListener("change", async (e) => {
     const t = e.target;
     if (t.name === "date" && t.value) { s.date = t.value; paint(); }
@@ -288,7 +348,7 @@ function mount(el, page, s, editing) {
 
 /** "Tue, 13/10/2026" */
 function mmDate(ymd) { const [y, m, d] = ymd.split("-"); return `${dowName(parseYmd(ymd).getDay())}, ${d}/${m}/${y}`; }
-/** "00.41": 24-hour, as Money Manager shows it. */
+/** "00.41": 24-hour. */
 function mmTime(t) { const [h, m] = t.split(":"); return `${h.padStart(2, "0")}.${m}`; }
 
 function formHtml(s) {
@@ -313,6 +373,7 @@ function formHtml(s) {
     ${s.type === "transfer" ? `<div class="fld"><span class="flabel">To</span><button type="button" class="fv" data-act="pick-to">${to ? esc(to.name) : ""}</button></div>` : ""}
     <div class="fld"><label for="f-note">Note</label>
       <div class="fv"><input id="f-note" class="plain" name="note" type="text" enterkeyhint="done" placeholder="" value="${esc(s.note)}" maxlength="200"></div></div>
+    <div class="note-sugs" hidden></div>
     <div class="form-sep"></div>
     <div class="desc-row">
       <textarea id="f-desc" class="plain" name="description" rows="1" placeholder="Description" aria-label="Description">${esc(s.description)}</textarea>
@@ -323,7 +384,7 @@ function formHtml(s) {
 
 function autosize(t) { if (!t) return; t.style.height = "auto"; t.style.height = `${Math.min(t.scrollHeight, 200)}px`; }
 
-// ---------- docked input panel (Money Manager's black-header bottom panel) ----------
+// ---------- docked input panel (accent-header bottom panel) ----------
 
 const pad = (n, cols) => '<span class="cell blank"></span>'.repeat((cols - (n % cols)) % cols);
 
@@ -343,7 +404,7 @@ function categoryPanel(type, selected, openParent) {
   if (!tree.length) return `<div class="empty">No categories yet — add some in Settings.</div>`;
   const sel = category(selected);
   const selTop = sel?.parent_id || sel?.id;
-  // With sub-categories Money Manager shows two lists side by side; otherwise a 3-column grid.
+  // With sub-categories the panel shows two lists side by side; otherwise a 3-column grid.
   if (!tree.some((c) => c.children.length)) {
     return `<div class="pgrid">${tree.map((c) => `<button class="cell${c.id === selTop ? " on" : ""}" data-pick="${c.id}">${esc(c.name)}</button>`).join("")}${pad(tree.length, 3)}</div>`;
   }
@@ -355,7 +416,7 @@ function categoryPanel(type, selected, openParent) {
   </div>`;
 }
 
-// Money Manager's calculator keypad: operators on top, OK bottom right.
+// Calculator keypad: operators on top, OK bottom right.
 const KEYPAD = [["+", "-", "×", "÷"], ["7", "8", "9", "="], ["4", "5", "6", "."], ["1", "2", "3", "back"], ["", "0", "", "done"]];
 
 function keypadPanel() {

@@ -30,7 +30,7 @@ struct RootView: View {
         @Bindable var model = model
         ZStack(alignment: .top) {
             if model.isSignedIn {
-                // All four stacks stay alive so each keeps its place, like the tabs in Money Manager.
+                // All four stacks stay alive so each keeps its place.
                 ZStack {
                     ForEach(AppTab.allCases, id: \.self) { t in
                         NavigationStack { root(t) }
@@ -111,7 +111,7 @@ struct TabBar: View {
         .overlay(alignment: .top) { Hairline() }
     }
 
-    /// Money Manager labels the first tab with today's date, e.g. "10/14".
+    /// The first tab shows today's date, e.g. "10/14".
     private var todayLabel: String { Fmt.md(Periods.today()) }
 
     private func item(_ t: AppTab, _ label: String, _ icon: String) -> some View {

@@ -1,4 +1,5 @@
 import AppKit
+import MoneybookClient
 import MoneybookCore
 import SwiftUI
 
@@ -22,6 +23,10 @@ struct SettingsView: View {
     @UIState private var editingAccount: AccountEditRequest?
     @UIState private var deleteAccount: Account?
     @UIState private var currencyDraft = ""
+    /// The typed server lets new people create an account.
+    @UIState private var signup = false
+    @UIState private var accountSheet: AccountSignInSheet.Mode?
+    @UIState private var deletingUser = false
 
     var body: some View {
         Form {
@@ -49,6 +54,8 @@ struct SettingsView: View {
             currencyDraft = model.currency
         }
         .onChange(of: model.currency) { currencyDraft = model.currency }
+        .sheet(item: $accountSheet, onDismiss: syncConnectionFields) { AccountSignInSheet(mode: $0, server: server) }
+        .sheet(isPresented: $deletingUser, onDismiss: syncConnectionFields) { DeleteUserAccountSheet() }
         .sheet(item: $editingCategory) { CategoryEditor(request: $0) }
         .sheet(item: $editingGroup) { GroupEditor(request: $0) }
         .confirmationDialog("Delete \u{201C}\(deleteCategory?.name ?? "")\u{201D}?", isPresented: Binding(get: { deleteCategory != nil }, set: { if !$0 { deleteCategory = nil } })) {
@@ -106,12 +113,33 @@ struct SettingsView: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(server == model.serverURL && token == model.token)
             }
+            HStack {
+                Button("Sign In with Email…") { accountSheet = .signIn }
+                if signup { Button("Create Account…") { accountSheet = .create } }
+                Spacer()
+                if model.isConfigured { Button("Delete Account…", role: .destructive) { deletingUser = true } }
+            }
+            .disabled(server.isEmpty)
         } header: {
             Text("Server")
         } footer: {
             Text("The token is stored in your Keychain. Data is cached in ~/Library/Application Support/Moneybook so the app works offline (read-only).")
                 .font(.caption).foregroundStyle(.secondary)
         }
+        .task(id: server) {
+            // Checked again whenever the server changes (after a short pause while typing).
+            try? await Task.sleep(for: .milliseconds(500))
+            if Task.isCancelled { return }
+            let st = try? await model.authStatus(server: server)
+            if Task.isCancelled { return }
+            signup = st?.signup ?? false
+        }
+    }
+
+    private func syncConnectionFields() {
+        server = model.serverURL
+        token = model.token
+        testResult = nil
     }
 
     @ViewBuilder private var connectionLabel: some View {
@@ -397,6 +425,111 @@ struct GroupEditor: View {
         .frame(width: 380)
         .onAppear {
             if let id = request.groupId, let g = model.snapshot.groups[id] { name = g.name; kind = g.kind }
+        }
+    }
+}
+
+/// Email + password sign-in, or "Create an account" when the server allows sign-up.
+/// The device session it returns becomes the saved token.
+struct AccountSignInSheet: View {
+    enum Mode: String, Identifiable { case signIn, create; var id: String { rawValue } }
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var mode: Mode
+    var server: String
+    @UIState private var email = ""
+    @UIState private var password = ""
+    @UIState private var confirm = ""
+    @UIState private var error: String?
+    @UIState private var busy = false
+
+    var body: some View {
+        let create = mode == .create
+        VStack(alignment: .leading, spacing: 14) {
+            Text(create ? "Create an Account" : "Sign In").font(.title3.weight(.semibold))
+            Text(create ? "Create an account on \(host) with your email and a password." : "Sign in to \(host) with your email and password.")
+                .foregroundStyle(.secondary)
+            Form {
+                TextField("Email", text: $email).textContentType(.username)
+                SecureField("Password", text: $password, prompt: create ? Text("At least 8 characters") : nil)
+                    .textContentType(create ? .newPassword : .password)
+                if create { SecureField("Confirm password", text: $confirm).textContentType(.newPassword) }
+            }
+            if let error { Text(error).foregroundStyle(Palette.expense).font(.callout) }
+            HStack {
+                if busy { ProgressView().controlSize(.small) }
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(create ? "Create Account" : "Sign In") { submit(create: create) }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(busy || email.isEmpty || password.isEmpty || (create && confirm.isEmpty))
+            }
+        }
+        .padding(20)
+        .frame(width: 400)
+    }
+
+    private var host: String { APIClient(server: server, token: "")?.baseURL.host ?? server }
+
+    private func submit(create: Bool) {
+        if create && password.count < 8 { error = "Use at least 8 characters for the password."; return }
+        if create && password != confirm { error = "Passwords don't match."; return }
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                if create { try await model.register(server: server, email: email, password: password) }
+                else { try await model.signIn(server: server, email: email, password: password) }
+                dismiss()
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+/// Deletes the signed-in user's account and everything in it.
+struct DeleteUserAccountSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @UIState private var status: APIClient.AuthStatus?
+    @UIState private var password = ""
+    @UIState private var error: String?
+    @UIState private var busy = false
+
+    var body: some View {
+        // Ask for the password unless the server says this user has none.
+        let askPassword = status?.hasPassword ?? true
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Delete Account").font(.title3.weight(.semibold))
+            Text("This permanently deletes your account and all its transactions, accounts, categories, budgets and receipts. You can't undo this.")
+                .fixedSize(horizontal: false, vertical: true)
+            if let e = status?.email { Text("Account: \(e)").font(.callout.weight(.medium)) }
+            if askPassword {
+                Form { SecureField("Password", text: $password, prompt: Text("Enter your password to confirm")).textContentType(.password) }
+            }
+            if let error { Text(error).foregroundStyle(Palette.expense).font(.callout) }
+            HStack {
+                if busy { ProgressView().controlSize(.small) }
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Delete Account", role: .destructive) { submit(askPassword: askPassword) }
+                    .disabled(busy || (status?.hasPassword == true && password.isEmpty))
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+        .task { status = try? await model.accountStatus() }
+    }
+
+    private func submit(askPassword: Bool) {
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                try await model.deleteUserAccount(password: askPassword && !password.isEmpty ? password : nil)
+                dismiss()
+            } catch { self.error = error.localizedDescription }
         }
     }
 }

@@ -1,29 +1,28 @@
-/* Moneybook — iPhone web app styles. A clone of Realbyte Money Manager (iOS 2.x):
-   white chrome, coral accent, blue income, coral expense, grey #F7F7FA bands.
-   Colours were sampled from the App Store screenshots. */
+/* Moneybook — iPhone web app styles.
+   White chrome, ink-indigo accent, green income, red expense, cool grey bands. */
 
 :root {
   color-scheme: light dark;
-  --accent: #ff6254;
-  --accent-press: #f04c3e;
-  --inc: #1f88ff;          /* colours from the APK's colors.xml (dotype_0 / dotype_1 …) */
-  --exp: #ff603b;
-  --xfer: #4b4b4b;
+  --accent: #4b4fd6;
+  --accent-press: #3d40bf;
+  --inc: #0a8559;
+  --exp: #d93b45;
+  --xfer: #5e6672;
   --bg: #ffffff;
-  --bg2: #f7f7fa;          /* bands between day groups, tab bar, calendar header */
+  --bg2: #f3f4f8;          /* bands between day groups, tab bar, calendar header */
   --card: #ffffff;
-  --fg: #000000;
-  --fg-note: #4b4b4b;
-  --fg2: #7b7b7b;
-  --fg3: #8d8d8d;
-  --chip: #8d8d8d;
-  --line: #d5d5d5;
-  --line2: #e6e6e6;
-  --today: #3f4671;
+  --fg: #111318;
+  --fg-note: #474d59;
+  --fg2: #6b7280;
+  --fg3: #868c98;
+  --chip: #868c98;
+  --line: #dde0e7;
+  --line2: #e9ebf0;
+  --today: #4b4fd6;
   --chrome: #ffffff;
   --overlay: rgba(0, 0, 0, .35);
-  --sat: #58a6ff;
-  --sun: #ff796e;
+  --sat: #4b4fd6;
+  --sun: #d93b45;
   --shadow: 0 8px 24px rgba(0, 0, 0, .12);
   --radius: 12px;
   --tabbar-h: 52px;
@@ -35,27 +34,27 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Money Manager's dark style: charcoal chrome, near-black list. */
-    --accent: #ff6254;
-    --accent-press: #f04c3e;
-    --inc: #3a95ff;
-    --exp: #ff6a4a;
-    --xfer: #8a8a8e;
-    --bg: #1c1c1e;
-    --bg2: #111112;
-    --card: #1c1c1e;
-    --fg: #ffffff;
-    --fg-note: #e2e2e4;
-    --line2: #2c2c2e;
-    --today: #5b64a8;
-    --fg2: #9a9a9e;
-    --fg3: #6e6e73;
-    --chip: #5a5a5e;
-    --line: #2c2c2e;
-    --chrome: #2a2a2d;
+    /* Dark: charcoal chrome, near-black list. */
+    --accent: #7377f5;
+    --accent-press: #6064e6;
+    --inc: #34c98e;
+    --exp: #ff6b70;
+    --xfer: #9aa1ae;
+    --bg: #16171b;
+    --bg2: #0e0f12;
+    --card: #16171b;
+    --fg: #f2f3f7;
+    --fg-note: #dadde4;
+    --line2: #23262d;
+    --today: #8d90ff;
+    --fg2: #a1a7b3;
+    --fg3: #757b88;
+    --chip: #4f5562;
+    --line: #2a2d35;
+    --chrome: #1f2127;
     --overlay: rgba(0, 0, 0, .55);
-    --sat: #3a95ff;
-    --sun: #ff6a4a;
+    --sat: #8d90ff;
+    --sun: #ff6b70;
     --shadow: 0 8px 24px rgba(0, 0, 0, .5);
    }
 }
@@ -131,7 +130,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   background: var(--bg2);
   border-top: .5px solid var(--line);
 }
-.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #a5a5a5; font-size: 11px; font-weight: 400; }
+.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #a0a6b1; font-size: 11px; font-weight: 400; }
 .tabbar button svg { width: 25px; height: 25px; }
 .tabbar button.on { color: var(--accent); }
 .tabbar button { transition: color .2s; }
@@ -169,7 +168,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .tx-cat > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tx-main { min-width: 0; }
 .tx-note { font-size: 16px; color: var(--fg-note); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tx-note .ai { font-size: 11px; margin-left: 4px; color: #a970ff; }
+.tx-note .ai { font-size: 11px; margin-left: 4px; color: #b13fcb; }
 .tx-note .clip { font-size: 12px; margin-left: 3px; opacity: .7; }
 .tx-acc { font-size: 13.5px; color: var(--fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .tx-main > :only-child { margin-top: 0; }
@@ -262,10 +261,10 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .seg3 button + button { border-left: 1px solid var(--accent); }
 .seg3 button.on { background: var(--accent); color: #fff; }
 .seg3 button { transition: background-color .22s, color .22s; }
-.period-chip { min-width: 46px; height: 30px; border: 1px solid #a2a2a2; border-radius: 7px; font-size: 14px; padding: 0 8px; margin-right: 9px; display: inline-flex; align-items: center; gap: 4px; }
+.period-chip { min-width: 46px; height: 30px; border: 1px solid #a0a6b1; border-radius: 7px; font-size: 14px; padding: 0 8px; margin-right: 9px; display: inline-flex; align-items: center; gap: 4px; }
 .period-chip .caret { font-size: 10px; color: var(--fg3); }
 .typetabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: var(--line-w) solid var(--line); background: var(--chrome); }
-.typetabs button { height: 42px; font-size: 13.5px; color: #a2a2a2; position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+.typetabs button { height: 42px; font-size: 13.5px; color: #a0a6b1; position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
 .typetabs button.on { color: var(--fg); }
 .typetabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); }
 .pie-wrap { padding: 4px 0 0; border-bottom: var(--line-w) solid var(--line); }
@@ -289,7 +288,7 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 
 /* ---------- entry form ---------- */
 .typeseg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 16px 10px; background: var(--chrome); }
-.typeseg button { height: 34px; border-radius: 6px; border: 1px solid #e4e5e7; color: var(--fg2); font-weight: 400; font-size: 15px; background: #f8f8fa; transition: all .15s; }
+.typeseg button { height: 34px; border-radius: 6px; border: 1px solid #dde0e7; color: var(--fg2); font-weight: 400; font-size: 15px; background: #f3f4f8; transition: all .15s; }
 @media (prefers-color-scheme: dark) { .typeseg button { background: var(--bg2); border-color: var(--line); } }
 .typeseg button.on { background: var(--bg); }
 .typeseg button.on[data-type=income] { border-color: var(--inc); color: var(--inc); }
@@ -297,7 +296,7 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .typeseg button.on[data-type=transfer] { border-color: var(--fg); color: var(--fg); }
 .form { padding: 4px 0 20px; }
 .fld { display: grid; grid-template-columns: 76px 1fr; align-items: center; min-height: 50px; padding: 0 16px; position: relative; }
-.fld > label, .fld > .flabel { color: #747474; font-size: 15px; }
+.fld > label, .fld > .flabel { color: #6b7280; font-size: 15px; }
 @media (prefers-color-scheme: dark) { .fld > label, .fld > .flabel { color: var(--fg2); } }
 .fld .fv { min-height: 50px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); position: relative; transition: border-color .2s; width: 100%; text-align: left; font-size: 16px; }
 .fld .fv .sym { font-size: 16px; }
@@ -312,7 +311,7 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .form-sep { height: 10px; background: var(--bg2); margin: 16px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .desc-row { display: flex; align-items: flex-start; gap: 10px; padding: 4px 16px; border-bottom: 1px solid var(--line); }
 .desc-row textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: none; min-height: 46px; padding: 13px 0; font-size: 16px; line-height: 1.4; }
-.desc-row .cam { position: relative; width: 40px; height: 46px; display: flex; align-items: center; justify-content: center; color: #7d7d7d; flex: none; }
+.desc-row .cam { position: relative; width: 40px; height: 46px; display: flex; align-items: center; justify-content: center; color: #6b7280; flex: none; }
 .desc-row .cam svg { width: 24px; height: 24px; stroke-width: 1.5; }
 .desc-row .cam input { position: absolute; inset: 0; opacity: 0; }
 .back-lbl { gap: 0; padding-left: 2px; color: var(--fg); font-size: 16px; }
@@ -332,24 +331,32 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .fld .fv.focus { border-bottom: 2px solid color-mix(in srgb, var(--tc) 40%, transparent); box-shadow: inset 0 -1px 0 var(--tc); }
 .fld .fv .amt-v { font-variant-numeric: tabular-nums; }
 
-/* docked input panel: black header, white cells on #f7f7fa (Money Manager input_panel_*.xml) */
+/* docked input panel: accent header, white cells on the grey band */
 .ipanel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(366px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--bg2); display: flex; flex-direction: column; box-shadow: 0 -2px 10px rgba(0,0,0,.08); animation: panel-up .22s ease; }
 .ipanel[hidden] { display: none; }
 @keyframes panel-up { from { transform: translateY(40%); opacity: .6; } to { transform: none; opacity: 1; } }
 .entry.panel-open .scroll { padding-bottom: 370px; }
 .entry.panel-open .form-actions { visibility: hidden; }
-.ipanel-h { height: 42px; flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: space-between; padding-left: 20px; }
+.note-sugs { margin: 6px 16px 0 92px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.note-sug { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; color: var(--fg); background: transparent; }
+.note-sug:last-child { border-bottom: 0; }
+.note-sug:active { background: color-mix(in srgb, var(--tc) 8%, var(--bg2)); }
+.note-sug .sug-main { display: flex; flex-direction: column; min-width: 0; }
+.note-sug .sug-note { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-sug .sug-meta { font-size: 12px; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-sug .sug-amt { font-size: 12.5px; color: var(--tc); flex: none; font-variant-numeric: tabular-nums; }
+.ipanel-h { height: 42px; flex: none; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: space-between; padding-left: 20px; }
 .ipanel-h .t { font-size: 16px; }
 .ipanel-h .r { display: flex; }
 .ipanel-h .icon-btn { color: #fff; width: 51px; }
 .ipanel-h .icon-btn svg { width: 19px; height: 19px; stroke-width: 1.6; }
-@media (prefers-color-scheme: dark) { .ipanel-h { background: #808186; color: #232428; } .ipanel-h .icon-btn { color: #232428; } }
+@media (prefers-color-scheme: dark) { .ipanel-h { background: #2f3170; } }
 .ipanel-b { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: .5px; }
 .pgrid { display: grid; grid-template-columns: repeat(3, 1fr); }
 .pgrid .cell { height: 60px; background: var(--bg); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--fg); padding: 0 6px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; overflow: hidden; }
 .pgrid .cell:nth-child(3n) { border-right: 0; }
 .pgrid .cell.blank { pointer-events: none; }
-.pgrid .cell:active, .prow:active { background: #fff1ed; }
+.pgrid .cell:active, .prow:active { background: #eeeefc; }
 .pgrid .cell.on { color: var(--tc); font-weight: 600; }
 .plists { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
 .plist { overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); }
@@ -425,8 +432,9 @@ button.row:active, .row.tap:active { background: var(--bg2); }
 .acct-card small { display: block; font-size: 12px; color: var(--fg3); margin-top: 2px; }
 .cgrid { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 8px; }
 .cgrid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 0; color: var(--fg-note); font-size: 12.5px; border-radius: 8px; }
-.cgrid button:active { background: #efeff2; }
+.cgrid button:active { background: #e9ebf0; }
 .cgrid button svg { width: 27px; height: 27px; }
+.cgrid button.danger { color: var(--exp); }
 .cfg .row { border-bottom: var(--line-w) solid var(--line); min-height: 52px; }
 .ai-help p { line-height: 1.45; margin: 6px 2px 10px; }
 .ai-help .copyable { display: flex; align-items: center; gap: 4px; background: var(--bg2); border-radius: 8px; padding-right: 4px; margin-bottom: 10px; }
@@ -555,7 +563,7 @@ button.row:active, .row.tap:active { background: var(--bg2); }
   .tabbar button i { display: inline; font-style: normal; }
 }
 @media (min-width: 900px) and (prefers-color-scheme: dark) {
-  html, body, .page.root { background: #0b0b0c; }
+  html, body, .page.root { background: #0b0c0f; }
 }
 
 /* ---------- motion ----------

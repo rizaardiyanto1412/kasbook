@@ -1,4 +1,4 @@
-// Stats tab: Stats (pie by category) / Budget / Note, like Money Manager.
+// Stats tab: Stats (pie by category) / Budget / Note.
 
 import { allTx, budgetStatus, byCategory, catInfo, category, currentPeriod, periodRange, totals, txRange } from "../store.js";
 import { addMonths, esc, monthLabel, money } from "../format.js";
@@ -8,8 +8,8 @@ import { openEntry } from "./entry.js";
 import { openBudgets } from "./more.js";
 import { play } from "../motion.js";
 
-/** Money Manager's pie colours, in slice order (Globals.f52644c in the APK). */
-export const CHART = ["#fd6e63", "#ff9750", "#fed042", "#fee700", "#c1e746", "#72d36c", "#66e9db", "#72b8e3", "#a588d6", "#ed7ddc", "#e373a2"];
+/** Pie colours, in slice order. */
+export const CHART = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#2e9e3e", "#6250d6", "#e34948", "#16a3b8", "#9a6b3f", "#8a93a3"];
 const colorOf = (i) => CHART[i % CHART.length];
 const VIEWS = [["stats", "Stats"], ["budget", "Budget"], ["note", "Note"]];
 
@@ -105,7 +105,7 @@ function budgetView(ym, list) {
     ${buds.length ? buds.map(budgetBar).join("") : `<div class="empty">No budgets yet. Tap “Budget Setting”.</div>`}`;
 }
 
-/** Totals per note text, like Money Manager's Note tab. */
+/** Totals per note text (the Note tab). */
 function noteView(list, type) {
   const m = new Map();
   for (const t of list) {
@@ -137,8 +137,7 @@ function openNote(note, type, from, to) {
 }
 
 /**
- * Pie with outside labels and leader lines (Money Manager draws it with Highcharts:
- * white slice borders, "<b>name</b><br>xx.x %" labels).
+ * Pie with outside labels and leader lines: white slice borders, "<b>name</b><br>xx.x %" labels.
  */
 function pie(rows) {
   const W = 440, H = 300, cx = W / 2, cy = H / 2 + 4, R = 88;

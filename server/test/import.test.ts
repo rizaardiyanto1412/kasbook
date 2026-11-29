@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { convert, splitEmoji } from "../scripts/mmbak.js";
 import { createApp } from "../src/app.js";
-import { disk, sqlite } from "../src/node-adapters.js";
+import { nodePlatform, sqlite } from "../src/node-adapters.js";
 
 // A minimal Money Manager Android backup using the real table/column names (docs/realbyte-analysis.md §1).
 function androidBackup() {
@@ -62,8 +62,8 @@ test("converts an Android backup and imports it", async () => {
   assert.equal(data.budgets?.find((b) => b.category_id === "mm-c-6")?.amount, 300);
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mb-import-"));
-  const deps = { sql: sqlite(":memory:"), blobs: disk(dir), apiToken: "t" };
-  const app = createApp(() => deps);
+  const platform = nodePlatform(dir, { ownerToken: "t", allowSignup: false, central: sqlite(":memory:") });
+  const app = createApp(() => platform);
   const call = async (method: string, url: string, body?: unknown) => {
     const res = await app.request(url, { method, headers: { Authorization: "Bearer t", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     return { status: res.status, json: await res.json() as any };

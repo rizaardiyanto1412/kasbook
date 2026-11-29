@@ -1,7 +1,7 @@
 # Moneybook
 
-**The money app you can talk to.** Moneybook is an open-source take on Realbyte's Money Manager. It has the
-same screens on iPhone, Mac and the web, and an MCP server, so your AI can log expenses for you.
+**The money app you can talk to.** Moneybook is an open-source money tracker. It has the same screens on
+iPhone, Mac and the web, and an MCP server, so your AI can log expenses for you.
 Say *"ramen with Alex, $14.80 on the Amex"* and it's in your books.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rizaardiyanto1412/moneybook)
@@ -10,13 +10,13 @@ Say *"ramen with Alex, $14.80 on the Amex"* and it's in your books.
 
 - **Talk to it.** Claude (or any MCP client) can add, edit, search and summarise your transactions. It can
   also read a receipt photo. Rows the AI adds get a small ✦.
-- **The screens you know.** Daily, Calendar, Weekly, Monthly and Summary views, Stats with the labelled pie,
+- **Every view you need.** Daily, Calendar, Weekly, Monthly and Summary views, Stats with the labelled pie,
   Budgets, Notes, Accounts with running balances, and the entry form with the calculator keypad.
 - **Everywhere.**
   - A web app you can add to your iPhone home screen.
   - A native Mac app with today's spending in the menu bar.
   - A native iPhone app.
-- **Bring your history.** Import a Money Manager `.mmbak` backup and every transaction comes along.
+- **Bring your history.** Import a `.mmbak` backup and every transaction comes along.
 - **Yours.** It runs on your own free Cloudflare account, or on any server with Docker. Your data stays in
   your own database.
 
@@ -64,9 +64,12 @@ docker compose up -d                               # http://your-server:8787, pu
 2. Sign in with your **API token**. Then go to **Settings → Password** and set an email and password. From now
    on you sign in with those on every device, and you can sign them all out at once.
 3. On iPhone, open the address in Safari and choose **Share → Add to Home Screen**. It then works like an app.
-4. Coming from Money Manager? Export a backup there (**More → Backup → Export to a file**). Then in Moneybook
-   go to **Settings → Backup → Import from Money Manager** and pick the `.mmbak` file. See
-   [Import from Money Manager](#import-from-money-manager) below.
+4. Want other people to use your server? Each person gets their own account and their own private data. Turn on
+   sign-up with `npx wrangler secret put ALLOW_SIGNUP -c ../wrangler.toml` from `server/` (enter `true`), or
+   `ALLOW_SIGNUP=true` in `.env` for Docker. The sign-in screen then shows **Create an account**. You are the
+   owner: your data and your `API_TOKEN` work as before. People can delete their own account in Settings.
+5. Have a `.mmbak` backup from another money app? In Moneybook go to **Settings → Backup → Import a .mmbak
+   backup** and pick the file. See [Import a .mmbak backup](#import-a-mmbak-backup) below.
 
 ### 3. Connect your AI
 
@@ -114,10 +117,12 @@ If it leaks, set a new one:
 
 Then update your AI connector.
 
-## Import from Money Manager
+## Import a .mmbak backup
 
-1. In Money Manager, go to **More → Backup → Export to a file**.
-2. In Moneybook, go to **Settings → Backup → Import from Money Manager** and pick the `.mmbak` file.
+Moneybook can read `.mmbak` backup files, the format that Realbyte's Money Manager exports.
+
+1. In the app that made the backup, export it to a file (in Money Manager: **More → Backup → Export to a file**).
+2. In Moneybook, go to **Settings → Backup → Import a .mmbak backup** and pick the `.mmbak` file.
 
 Moneybook reads the file in the browser and shows you a preview (counts and currency) before uploading
 anything. Then choose *Replace everything* or *Add to existing*.
@@ -131,7 +136,7 @@ npx tsx scripts/import-mmbak.ts "MM(...).mmbak" --url https://<host> --token <to
 ```
 
 - `--replace` swaps out the starter accounts and categories.
-- Re-running is safe, because rows keep their Money Manager ids.
+- Re-running is safe, because rows keep their ids from the backup.
 - Android backups follow the reverse-engineered schema exactly. iPhone backups are mapped best-effort: if a
   column is missing, the importer says so, and `--inspect` prints the backup's tables.
 - Photos aren't stored inside `.mmbak` files, so they don't come across.
@@ -147,9 +152,13 @@ docs/     API.md (REST API reference), images.
 ```
 
 **The database is SQLite in both setups.**
-- On Cloudflare it's [D1](https://developers.cloudflare.com/d1/), Cloudflare's hosted SQLite. The free plan
-  is plenty for one person.
-- On your own server it's a single SQLite file (Node's built-in `node:sqlite`) in the data volume.
+- On Cloudflare, accounts and the owner's data are in [D1](https://developers.cloudflare.com/d1/), Cloudflare's
+  hosted SQLite. Every other account gets a [Durable Object](https://developers.cloudflare.com/durable-objects/)
+  with its own private SQLite database. The free plan covers both.
+- On your own server, accounts and the owner's data are in one SQLite file (Node's built-in `node:sqlite`) in the
+  data volume. Every other account gets its own file in `users/<id>/`.
+
+Because each account's data is in a database of its own, one account can't read another's.
 
 The tables are created on the first request, so there are no migrations to run. Receipt photos are stored in
 the database, or optionally in R2 (see `wrangler.toml`). The REST API is documented in [docs/API.md](docs/API.md).

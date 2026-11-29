@@ -1,93 +1,46 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import type { Deps } from "./db.js";
+import { BlobTooLarge, type Deps, type Platform } from "./db.js";
 import { handleMcp } from "./mcp.js";
 import * as auth from "./auth.js";
 import * as svc from "./service.js";
 
-type Env = { Variables: { deps: Deps } };
+function onError(err: Error, c: Context) {
+  if (err instanceof svc.ApiError) return c.json({ error: err.message, details: err.details }, err.status as any);
+  if (err instanceof BlobTooLarge) return c.json({ error: err.message }, 413);
+  console.error(err);
+  return c.json({ error: "Internal error", message: err.message }, 500);
+}
 
-/** `getDeps` builds storage for a request (per-request on Workers, a singleton on Node). */
-export function createApp(getDeps: (c: Context) => Deps) {
-  const app = new Hono<Env>();
+const jsonBody = async (c: Context) => {
+  try { return (await c.req.json()) as Record<string, any>; } catch { throw new svc.ApiError(400, "Body must be JSON"); }
+};
 
-  app.onError((err, c) => {
-    if (err instanceof svc.ApiError) return c.json({ error: err.message, details: err.details }, err.status as any);
-    console.error(err);
-    return c.json({ error: "Internal error", message: err.message }, 500);
-  });
+type LedgerEnv = { Variables: { deps: Deps } };
 
+/**
+ * One user's ledger: the REST API and the MCP tools over that user's tables. It does no auth of its own;
+ * the outer app (createApp) signs the caller in and only then forwards the request here.
+ */
+export function createLedgerApp(getDeps: (c: Context) => Deps) {
+  const app = new Hono<LedgerEnv>();
+  app.onError(onError);
   app.use("*", async (c, next) => {
     c.set("deps", getDeps(c));
+    await svc.migrate(c.get("deps").sql);
     await next();
   });
+  const sql = (c: Context<LedgerEnv>) => c.get("deps").sql;
+  const body = jsonBody;
 
-  app.get("/api/health", (c) => c.json({ ok: true }));
-
-  // Token comes from the Authorization header, ?token= (for <img> tags) or the /mcp/:token path.
-  const provided = (c: Context<Env>) => c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? c.req.query("token") ?? "";
-  const authorized = (c: Context<Env>, pathToken?: string) => {
-    const expected = c.get("deps").apiToken;
-    if (!expected) return false;
-    const token = pathToken ?? provided(c);
-    return !!token && timingSafeEqual(token, expected);
-  };
-  /** The API token, or a web-app session from email + password sign-in. */
-  const authorizedOrSession = async (c: Context<Env>) =>
-    authorized(c) || (await auth.checkSession(c.get("deps").sql, provided(c)));
-
-  // ---------- MCP ----------
-  const mcp = async (c: Context<Env>) => {
-    if (!authorized(c, c.req.param("token"))) return c.json({ error: "Unauthorized" }, 401);
+  const mcp = async (c: Context<LedgerEnv>) => {
     if (c.req.method !== "POST") return c.body(null, 405, { Allow: "POST" });
-    let body: unknown;
-    try { body = await c.req.json(); } catch { return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
-    const out = await handleMcp(c.get("deps").sql, body);
+    let msg: unknown;
+    try { msg = await c.req.json(); } catch { return c.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+    const out = await handleMcp(sql(c), msg);
     return out === null ? c.body(null, 202) : c.json(out);
   };
   app.all("/mcp", mcp);
-  app.all("/mcp/:token", mcp);
-
-  // ---------- REST API ----------
-  app.use("/api/*", cors({ origin: "*", allowHeaders: ["Authorization", "Content-Type"], allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE"] }));
-  const sql = (c: Context<Env>) => c.get("deps").sql;
-  const body = async (c: Context<Env>) => {
-    try { return (await c.req.json()) as Record<string, any>; } catch { throw new svc.ApiError(400, "Body must be JSON"); }
-  };
-
-  // ---------- sign-in (open endpoints; registered before the auth guard) ----------
-  app.get("/api/auth/status", async (c) => {
-    await svc.migrate(sql(c));
-    return c.json(await auth.status(sql(c)));
-  });
-  app.post("/api/auth/login", async (c) => {
-    await svc.migrate(sql(c));
-    if (!(await auth.status(sql(c))).hasPassword) throw new svc.ApiError(400, "No password set yet. Sign in with the API token first.");
-    return c.json(await auth.login(sql(c), await body(c), c.req.header("user-agent") ?? ""));
-  });
-
-  app.use("/api/*", async (c, next) => {
-    if (c.req.method === "OPTIONS") return next();
-    await svc.migrate(c.get("deps").sql);
-    if (!(await authorizedOrSession(c))) return c.json({ error: "Unauthorized" }, 401);
-    await next();
-  });
-
-  // Signed-in only. With the API token you can (re)set the login without the current password.
-  app.put("/api/auth/password", async (c) => {
-    const master = authorized(c);
-    return c.json(await auth.setPassword(sql(c), await body(c), master, master ? undefined : provided(c)));
-  });
-  app.post("/api/auth/api-token", async (c) =>
-    c.json(await auth.revealApiToken(sql(c), await body(c), authorized(c), c.get("deps").apiToken!)));
-  app.post("/api/auth/logout", async (c) => {
-    await auth.logout(sql(c), provided(c));
-    return c.json({ ok: true });
-  });
-  app.post("/api/auth/logout-all", async (c) => {
-    await auth.logoutAll(sql(c));
-    return c.json({ ok: true });
-  });
 
   app.get("/api/sync", async (c) => c.json(await svc.syncSince(sql(c), Number(c.req.query("since") ?? 0) || 0)));
 
@@ -170,7 +123,7 @@ export function createApp(getDeps: (c: Context) => Deps) {
     return c.body(blob.body as any, 200, { "Content-Type": blob.contentType, "Cache-Control": "private, max-age=31536000, immutable" });
   });
 
-  // Bulk upsert used by the Money Manager importer (scripts/import-mmbak.ts). ?replace=1 wipes existing data first.
+  // Bulk upsert used by the .mmbak importer (scripts/import-mmbak.ts). ?replace=1 wipes existing data first.
   app.post("/api/import", async (c) => {
     const replace = ["1", "true"].includes(c.req.query("replace") ?? "");
     return c.json(await svc.importData(sql(c), (await body(c)) as svc.ImportData, replace));
@@ -185,14 +138,109 @@ export function createApp(getDeps: (c: Context) => Deps) {
     return c.json({ ok: true });
   });
 
-  app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
-
+  app.all("*", (c) => c.json({ error: "Not found" }, 404));
   return app;
 }
 
-function timingSafeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+type Env = { Variables: { platform: Platform; caller: auth.Caller } };
+
+/**
+ * The server: accounts and sign-in, then each signed-in request goes to that account's own ledger
+ * (`platform.ledger`), so one account can never read another's data.
+ */
+export function createApp(getPlatform: (c: Context) => Platform) {
+  const app = new Hono<Env>();
+  app.onError(onError);
+
+  app.use("*", async (c, next) => {
+    c.set("platform", getPlatform(c));
+    await next();
+  });
+
+  app.get("/api/health", (c) => c.json({ ok: true }));
+
+  const central = (c: Context<Env>) => c.get("platform").central;
+  // Token comes from the Authorization header, ?token= (for <img> tags) or the /mcp/:token path.
+  const provided = (c: Context<Env>) => c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ?? c.req.query("token") ?? "";
+  const caller = async (c: Context<Env>, token = provided(c)) => {
+    await auth.migrateCentral(central(c));
+    return auth.resolve(central(c), token, c.get("platform").ownerToken);
+  };
+  const ip = (c: Context<Env>) =>
+    c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+  const label = (c: Context<Env>) => c.req.header("user-agent") ?? "";
+
+  /** Hands the request to the caller's ledger, with headers the outer middleware can still change. */
+  const forward = async (c: Context<Env>, userId: string, req: Request = c.req.raw) => {
+    const res = await c.get("platform").ledger(userId, req);
+    return new Response(res.body, res);
+  };
+
+  // ---------- MCP: API tokens only (not password sessions) ----------
+  const mcp = async (c: Context<Env>) => {
+    const who = await caller(c, c.req.param("token") ?? provided(c));
+    if (!who?.master) return c.json({ error: "Unauthorized" }, 401);
+    // Drop the token from the path before it goes further.
+    const url = new URL(c.req.url);
+    url.pathname = "/mcp";
+    url.search = "";
+    const req = c.req.raw;
+    const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.text();
+    return forward(c, who.userId, new Request(url, { method: req.method, headers: req.headers, body }));
+  };
+  app.all("/mcp", mcp);
+  app.all("/mcp/:token", mcp);
+
+  // ---------- REST API ----------
+  app.use("/api/*", cors({ origin: "*", allowHeaders: ["Authorization", "Content-Type"], allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE"] }));
+
+  // Open endpoints, registered before the auth guard.
+  app.get("/api/auth/status", async (c) => {
+    const who = await caller(c);
+    return c.json(await auth.status(central(c), who, c.get("platform").allowSignup));
+  });
+  app.post("/api/auth/login", async (c) => {
+    await auth.migrateCentral(central(c));
+    if (!(await auth.status(central(c), null, false)).hasPassword) throw new svc.ApiError(400, "No password set yet. Sign in with the API token first.");
+    return c.json(await auth.login(central(c), await jsonBody(c), ip(c), label(c)));
+  });
+  app.post("/api/auth/register", async (c) => {
+    await auth.migrateCentral(central(c));
+    return c.json(await auth.register(central(c), await jsonBody(c), c.get("platform").allowSignup, ip(c), label(c)), 201);
+  });
+
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method === "OPTIONS") return next();
+    const who = await caller(c);
+    if (!who) return c.json({ error: "Unauthorized" }, 401);
+    c.set("caller", who);
+    await next();
+  });
+
+  // Signed-in only. With an API token you can (re)set the login without the current password.
+  app.put("/api/auth/password", async (c) => {
+    const who = c.get("caller");
+    return c.json(await auth.setPassword(central(c), who, await jsonBody(c), who.master ? undefined : provided(c)));
+  });
+  app.post("/api/auth/api-token", async (c) =>
+    c.json(await auth.revealApiToken(central(c), c.get("caller"), await jsonBody(c), c.get("platform").ownerToken)));
+  app.post("/api/auth/logout", async (c) => {
+    await auth.logout(central(c), provided(c));
+    return c.json({ ok: true });
+  });
+  app.post("/api/auth/logout-all", async (c) => {
+    await auth.logoutAll(central(c), c.get("caller"));
+    return c.json({ ok: true });
+  });
+  app.delete("/api/auth/account", async (c) => {
+    const p = c.get("platform");
+    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+    return c.json(await auth.deleteAccount(central(c), c.get("caller"), body, (id) => p.dropLedger(id)));
+  });
+  app.all("/api/auth/*", (c) => c.json({ error: "Not found" }, 404));
+
+  // Everything else is the caller's own data.
+  app.all("/api/*", (c) => forward(c, c.get("caller").userId));
+
+  return app;
 }
