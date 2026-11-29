@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a release binary and assembles an ad-hoc signed mac/build/Moneybook.app.
+# Builds a release binary and assembles a signed mac/build/Moneybook.app (Developer ID if available, else ad-hoc).
 # Needs only the Command Line Tools (swift, sips, iconutil, codesign).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -58,7 +58,15 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-echo "==> codesign (ad-hoc)"
-codesign --force --deep -s - "$APP"
-codesign --verify --verbose=1 "$APP"
+# Sign with a Developer ID when the keychain has one (a stable identity, so macOS remembers keychain
+# access across builds); otherwise ad-hoc. Override with SIGN_IDENTITY="-" or a full identity name.
+SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/ { print $2; exit }')}"
+if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
+  echo "==> codesign ($SIGN_IDENTITY, hardened runtime)"
+  codesign --force --options runtime --timestamp -s "$SIGN_IDENTITY" "$APP"
+else
+  echo "==> codesign (ad-hoc)"
+  codesign --force --deep -s - "$APP"
+fi
+codesign --verify --strict --verbose=1 "$APP"
 echo "Built $(pwd)/$APP"
