@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Support · Kasbook</title>
+  <meta name="description" content="Help with Kasbook, the money book you can talk to.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>
+    :root { --bg: #ffffff; --fg: #111318; --fg2: #4a505c; --line: #dde0e7; --accent: #4b4fd6; --soft: #f3f4f8; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #16171b; --fg: #f2f3f7; --fg2: #b4b9c4; --line: #2a2d35; --accent: #8d90ff; --soft: #1f2127; } }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; }
+    ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+    header { background: linear-gradient(135deg, #5d61e6, #4b4fd6 45%, #5a3ed0); color: #fff; padding: 48px 20px 40px; }
+    header .in, main { max-width: 680px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    h1 { font: 700 clamp(30px, 6vw, 40px)/1.15 ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: -0.02em; margin: 28px 0 8px; }
+    header p { margin: 0; color: rgba(255, 255, 255, .85); }
+    main { padding: 28px 20px 64px; }
+    h2 { font-size: 21px; line-height: 1.3; margin: 40px 0 8px; letter-spacing: -0.01em; }
+    p, li { color: var(--fg2); }
+    strong { color: var(--fg); }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    .mail { display: inline-block; margin-top: 8px; padding: 14px 22px; border-radius: 14px; background: linear-gradient(135deg, #6b6ff0, #4b4fd6); color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 8px 20px rgba(75, 79, 214, .3); }
+    details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+    summary { cursor: pointer; font-weight: 600; color: var(--fg); list-style-position: outside; }
+    details p { margin: 10px 0 0; }
+    footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 20px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="in">
+      <a class="brand" href="/"><img src="/icons/icon-192.png" alt="">Kasbook</a>
+      <h1>How can we help?</h1>
+      <p>Questions, problems or ideas: email us.</p>
+    </div>
+  </header>
+  <main>
+    <h2>Contact us</h2>
+    <p>Email us and tell us what happened, which device you use, and the email of your Kasbook account.</p>
+    <a class="mail" href="mailto:support@rizaardiyanto.com?subject=Kasbook%20support">support@rizaardiyanto.com</a>
+
+    <h2>Common questions</h2>
+    <details>
+      <summary>How do I log an expense?</summary>
+      <p>Tap <strong>+</strong>, pick a category and an account, type the amount and tap Save. To log by talking instead, connect an AI assistant (see below).</p>
+    </details>
+    <details>
+      <summary>How do I connect my AI assistant?</summary>
+      <p>Open <strong>Settings → AI Assistant</strong>. It shows the address and the token to give your assistant (for example a custom connector in Claude). Then tell it what you spent, such as "lunch 45k cash", and it appears in your book.</p>
+    </details>
+    <details>
+      <summary>Is my data private?</summary>
+      <p>Yes. Each account's data is kept in a separate database, and we do not show ads or track you. Read the <a href="/privacy">privacy policy</a> for the details.</p>
+    </details>
+    <details>
+      <summary>I forgot my password.</summary>
+      <p>Email us from the address you signed up with, and we will help you get back in.</p>
+    </details>
+    <details>
+      <summary>How do I export my data?</summary>
+      <p>Open <strong>Settings → Backup</strong> to download all your data as a file.</p>
+    </details>
+    <details>
+      <summary>How do I delete my account?</summary>
+      <p>Open <strong>Settings → Delete account</strong> and confirm with your password. This deletes your account, your records and your receipt photos straight away, and it cannot be undone.</p>
+    </details>
+    <details>
+      <summary>Can I run Kasbook on my own server?</summary>
+      <p>Yes. Kasbook is open source. Follow the guide at <a href="https://github.com/rizaardiyanto1412/kasbook">github.com/rizaardiyanto1412/kasbook</a>, then choose <strong>Use your own server</strong> on the sign-in screen.</p>
+    </details>
+
+    <footer><a href="/privacy">Privacy Policy</a> · <a href="https://github.com/rizaardiyanto1412/kasbook">Source code</a></footer>
+  </main>
+</body>
+</html>

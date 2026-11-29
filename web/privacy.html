@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy Policy · Kasbook</title>
+  <meta name="description" content="How Kasbook handles your data.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>
+    :root { --bg: #ffffff; --fg: #111318; --fg2: #4a505c; --line: #dde0e7; --accent: #4b4fd6; --soft: #f3f4f8; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #16171b; --fg: #f2f3f7; --fg2: #b4b9c4; --line: #2a2d35; --accent: #8d90ff; --soft: #1f2127; } }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; }
+    ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+    header { background: linear-gradient(135deg, #5d61e6, #4b4fd6 45%, #5a3ed0); color: #fff; padding: 48px 20px 40px; }
+    header .in, main { max-width: 680px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    h1 { font: 700 clamp(30px, 6vw, 40px)/1.15 ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: -0.02em; margin: 28px 0 8px; }
+    header p { margin: 0; color: rgba(255, 255, 255, .85); }
+    main { padding: 28px 20px 64px; }
+    h2 { font-size: 21px; line-height: 1.3; margin: 40px 0 8px; letter-spacing: -0.01em; }
+    p, li { color: var(--fg2); }
+    ul { padding-left: 22px; }
+    li { margin: 6px 0; }
+    strong { color: var(--fg); }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    .note { background: var(--soft); border-radius: 14px; padding: 16px 18px; margin-top: 24px; }
+    footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 20px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="in">
+      <a class="brand" href="/"><img src="/icons/icon-192.png" alt="">Kasbook</a>
+      <h1>Privacy Policy</h1>
+      <p>Effective 29 November 2026</p>
+    </div>
+  </header>
+  <main>
+    <p>Kasbook is a money book: you record what you spend and earn, and you can let an AI assistant record it for you. This policy explains what data Kasbook keeps, why, and how you can delete it. Kasbook is made by Riza Maulana Ardiyanto, an independent developer in Indonesia ("we").</p>
+
+    <div class="note"><strong>The short version.</strong> We keep only what the app needs to work: your email, your password (hashed) and the money records you enter. We do not show ads, we do not track you, and we do not sell or share your data. You can delete your account and all its data from inside the app at any time.</div>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>Account details:</strong> your email address and your password. We store the password only as a salted hash (PBKDF2), never as plain text.</li>
+      <li><strong>What you enter:</strong> transactions, amounts, dates, notes, accounts and balances, categories, budgets and settings such as your currency and time zone.</li>
+      <li><strong>Receipt photos</strong> that you choose to attach to a transaction. The app uses the camera only when you take a receipt photo.</li>
+      <li><strong>Technical data:</strong> your IP address, for a short time, to limit repeated sign-in and sign-up attempts. Our hosting provider also keeps standard request logs.</li>
+    </ul>
+
+    <h2>How we use it</h2>
+    <p>We use your data only to run Kasbook for you: to sign you in, to store and sync your records between your devices, and to show your totals, charts and budgets. We do not use it for advertising or profiling, and we do not use analytics or tracking tools.</p>
+
+    <h2>Who can see it</h2>
+    <ul>
+      <li><strong>You.</strong> Each account's records are kept in a separate database, so one account cannot read another account's data.</li>
+      <li><strong>Our hosting provider, Cloudflare,</strong> stores and processes the data on our behalf to run the service. Cloudflare's servers are located around the world.</li>
+      <li><strong>AI assistants you connect.</strong> If you give your Kasbook API token to an AI assistant (for example Claude), that assistant can read and change your Kasbook data when you ask it to. What you share with an assistant is also covered by that assistant's own privacy policy. You can stop this at any time by removing the connection in the assistant.</li>
+      <li><strong>Us,</strong> only when it is needed to keep the service running, to fix a problem you report, or when the law requires it.</li>
+    </ul>
+    <p>We do not sell your data and we do not share it with anyone else.</p>
+
+    <h2>Keeping and deleting your data</h2>
+    <p>We keep your data for as long as you have an account. To delete everything, open <strong>Settings → Delete account</strong> in the app. This deletes your account, your records and your receipt photos straight away. Copies in our hosting provider's backups are removed within 30 days.</p>
+    <p>You can also download a copy of your data at any time in <strong>Settings → Backup</strong>.</p>
+
+    <h2>Security</h2>
+    <p>All traffic to Kasbook is encrypted with HTTPS. Passwords are hashed, sign-in attempts are rate limited, and each account's data is kept apart from every other account.</p>
+
+    <h2>Your own server</h2>
+    <p>If you connect the app to a Kasbook server that you run yourself ("Use your own server"), your data goes only to that server, and we never receive it.</p>
+
+    <h2>Children</h2>
+    <p>Kasbook is not directed at children under 13, and we do not knowingly collect data from them.</p>
+
+    <h2>Your rights</h2>
+    <p>You can see, correct, export and delete your data in the app. For anything else, such as a question about your data or a request under the law where you live, email us at <a href="mailto:support@rizaardiyanto.com">support@rizaardiyanto.com</a>.</p>
+
+    <h2>Changes</h2>
+    <p>If we change this policy, we will update the date at the top of this page.</p>
+
+    <footer><a href="/support">Support</a> · <a href="mailto:support@rizaardiyanto.com">support@rizaardiyanto.com</a></footer>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // API traffic (/api, /mcp) is never intercepted or cached: responses are
 // authenticated and the app keeps its own local data cache instead.
 
-const VERSION = "mb-shell-v18";
+const VERSION = "mb-shell-v19";
 const SHELL = [
   "/", "/index.html", "/styles.css", "/manifest.webmanifest",
   "/js/app.js", "/js/api.js", "/js/store.js", "/js/format.js", "/js/ui.js", "/js/components.js",
@@ -29,6 +29,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
   // Network only for the API: never store authenticated responses.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/mcp")) return;
+  // Plain pages (privacy policy, support) are not part of the app shell; never cache them as /index.html.
+  if (url.pathname === "/privacy" || url.pathname === "/support" || url.pathname.endsWith(".html") && url.pathname !== "/index.html") return;
 
   // App shell: network first (fresh code when online), cache fallback offline.
   event.respondWith((async () => {

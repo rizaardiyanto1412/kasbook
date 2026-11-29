@@ -74,6 +74,49 @@ final class OnboardingFlowTests: XCTestCase {
         shot("7-default-create-account")
     }
 
+    /// App Store screenshots: the welcome page, then the main screens of the review account
+    /// (`STORE_TOKEN` is its API token). Run on an iPhone 17 Pro Max simulator for 1320×2868.
+    func testStoreScreenshots() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let token = env["STORE_TOKEN"], !token.isEmpty else { throw XCTSkip("STORE_TOKEN not set") }
+        let locale = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+
+        let welcome = XCUIApplication()
+        welcome.launchArguments = locale
+        welcome.launch()
+        XCTAssertTrue(welcome.buttons["Create an account"].waitForExistence(timeout: 15))
+        sleep(5)
+        shot("01-welcome")
+        welcome.terminate()
+
+        let app = XCUIApplication()
+        let server = env["STORE_SERVER"].flatMap { $0.isEmpty ? nil : $0 } ?? "https://kasbook.rizaardiyanto.com"
+        app.launchArguments = locale + ["-serverURL", server, "-apiToken", token]
+        app.launch()
+        XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
+        // Wait for the first sync: the review account always has a salary row.
+        XCTAssertTrue(app.staticTexts["$ 4,200.00"].waitForExistence(timeout: 30))
+        sleep(2)
+        shot("02-daily")
+        app.buttons["Calendar"].tap()
+        sleep(1)
+        shot("03-calendar")
+        app.buttons["Stats"].firstMatch.tap()
+        sleep(2)
+        shot("04-stats")
+        app.buttons["Budget"].firstMatch.tap()
+        sleep(1)
+        shot("05-budget")
+        app.buttons["Accounts"].firstMatch.tap()
+        sleep(1)
+        shot("06-accounts")
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", "\\d\\d/\\d\\d")).firstMatch.tap()
+        app.buttons["Daily"].tap()
+        app.buttons["Add transaction"].tap()
+        sleep(2)
+        shot("07-entry")
+    }
+
     private func shot(_ name: String) {
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
