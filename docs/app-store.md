@@ -9,9 +9,10 @@ The listing text, URLs and review notes for the iPhone app. The demo account's p
 | Subtitle (≤ 30) | Say what you spent. Done. |
 | Bundle ID | com.rizaardiyanto.kasbook |
 | SKU | kasbook-ios |
+| Apple ID | 6840586968 |
 | Primary language | English (U.S.) |
 | Category | Finance (secondary: Productivity) |
-| Price | Free, all countries |
+| Price | Free, all countries except China mainland (needs a government license and AIGC/security filings) |
 | Age rating | 4+ |
 | Copyright | 2026 Riza Maulana Ardiyanto |
 | Support URL | https://kasbook.rizaardiyanto.com/support |
@@ -56,7 +57,7 @@ YOURS AND PRIVATE
 
 expense,budget,spending,tracker,money,finance,wallet,receipt,ledger,cash,bookkeeping,AI,assistant
 
-## Screenshots (6.9-inch, 1320 × 2868)
+## Screenshots (6.9-inch, 1320 × 2868; API display type APP_IPHONE_67)
 
 Taken in the iPhone 17 Pro Max simulator by `OnboardingFlowTests.testStoreScreenshots` with the review account:
 welcome, daily list, stats, budgets, calendar, entry form.
@@ -73,3 +74,10 @@ Notes:
 - Account deletion: Settings → Delete account. It deletes the account and all its data.
 - AI assistant (optional): Settings → AI Assistant shows the address and token to connect an MCP-capable assistant such as Claude. The app works fully without it. Entries made by an assistant show a ✦ mark; the demo account has some.
 - "Use your own server" on the sign-in screen is for people who host the open-source server themselves; reviewers can ignore it.
+
+## Publishing
+
+`~/.apple-signing/apps/com.rizaardiyanto.kasbook/asc-publish.mjs` sets all of the above through the App Store Connect
+API, in phases: `metadata`, `age`, `review`, `build`, `screenshots`, `pricing`, `availability`, `submit`. For a new
+version, create the version in App Store Connect, change `VERSION` and `BUILD` in the script, then run the phases again.
+Only the App Privacy answers and EU trader status are web-only.
