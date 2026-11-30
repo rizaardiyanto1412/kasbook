@@ -25,19 +25,29 @@ enum AppTab: String, Hashable, CaseIterable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = Self.initialTab
+    /// Bumped when the user taps the tab they are already on, which returns that tab to its first page.
+    @State private var resets: [AppTab: Int] = [:]
 
     var body: some View {
         @Bindable var model = model
         ZStack(alignment: .top) {
             if model.isSignedIn {
-                // All four stacks stay alive so each keeps its place.
-                ZStack {
-                    ForEach(AppTab.allCases, id: \.self) { t in
-                        NavigationStack { root(t) }
-                            .opacity(tab == t ? 1 : 0)
-                            .allowsHitTesting(tab == t)
+                // All four stacks stay alive so each keeps its place. The tab bar sits outside them,
+                // so it stays visible on pushed pages too (an account's ledger, a category, settings pages).
+                // A column, not a safe-area inset: NavigationStack doesn't pass insets on to its pages.
+                VStack(spacing: 0) {
+                    ZStack {
+                        ForEach(AppTab.allCases, id: \.self) { t in
+                            NavigationStack { root(t) }
+                                .id(resets[t, default: 0])
+                                .opacity(tab == t ? 1 : 0)
+                                .allowsHitTesting(tab == t)
+                        }
                     }
+                    TabBar(selection: $tab) { resets[$0, default: 0] += 1 }
                 }
+                // The keyboard covers the tab bar, as in other iPhone apps; pages still move their own content up.
+                .ignoresSafeArea(.keyboard, edges: .bottom)
                 .fullScreenCover(item: $model.editor) { EntryView(request: $0) }
                 .background {
                     // A separate host, so this cover and the editor's don't compete.
@@ -68,6 +78,10 @@ struct RootView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: model.toastMessage)
+        .onAppear {
+            ThemeStore.shared.load(model.snapshot.settings[ThemeColors.settingsKey])
+            ThemeStore.shared.applyMode()
+        }
         .alert("Kasbook", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -75,7 +89,7 @@ struct RootView: View {
         }
     }
 
-    /// Each tab's root page with the tab bar under it; pushed pages cover the bar, as in the app.
+    /// Each tab's root page.
     @ViewBuilder private func root(_ t: AppTab) -> some View {
         Group {
             switch t {
@@ -87,7 +101,6 @@ struct RootView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .background(MM.bg)
-        .safeAreaInset(edge: .bottom, spacing: 0) { TabBar(selection: $tab) }
     }
 
     /// `-tab stats` (launch argument) opens on another tab, for simulator screenshots.
@@ -102,6 +115,8 @@ struct RootView: View {
 
 struct TabBar: View {
     @Binding var selection: AppTab
+    /// Tapping the current tab again goes back to its first page.
+    var onReselect: (AppTab) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -119,7 +134,7 @@ struct TabBar: View {
     private var todayLabel: String { Fmt.md(Periods.today()) }
 
     private func item(_ t: AppTab, _ label: String, _ icon: String) -> some View {
-        Button { selection = t } label: {
+        Button { if selection == t { onReselect(t) } else { selection = t } } label: {
             VStack(spacing: 3) {
                 Icon(icon, size: 25)
                 Text(label).font(.system(size: 11))

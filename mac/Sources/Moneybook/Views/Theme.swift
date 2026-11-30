@@ -10,27 +10,28 @@ typealias UIState = SwiftUI.State
 typealias Transaction = MoneybookCore.Transaction
 typealias Category = MoneybookCore.Category
 
-/// The web app's colours (web/styles.css `:root`), light and dark.
+/// The web app's colours (web/styles.css `:root`), light and dark. The user can change most of them
+/// in Settings → Appearance (`ThemeColors`); views re-render when they do.
 enum MB {
-    static let accent = Palette.dynamic(0x4b4fd6, 0x7377f5)
-    static let accentPress = Palette.dynamic(0x3d40bf, 0x6064e6)
-    static let inc = Palette.dynamic(0x0a8559, 0x34c98e)
-    static let exp = Palette.dynamic(0xd93b45, 0xff6b70)
-    static let xfer = Palette.dynamic(0x5e6672, 0x9aa1ae)
-    static let bg = Palette.dynamic(0xffffff, 0x16171b)
-    static let bg2 = Palette.dynamic(0xf3f4f8, 0x0e0f12)
-    static let fg = Palette.dynamic(0x111318, 0xf2f3f7)
-    static let fgNote = Palette.dynamic(0x474d59, 0xdadde4)
-    static let fg2 = Palette.dynamic(0x6b7280, 0xa1a7b3)
-    static let fg3 = Palette.dynamic(0x868c98, 0x757b88)
-    static let chip = Palette.dynamic(0x868c98, 0x4f5562)
-    static let line = Palette.dynamic(0xdde0e7, 0x2a2d35)
-    static let today = Palette.dynamic(0x4b4fd6, 0x8d90ff)
-    static let chrome = Palette.dynamic(0xffffff, 0x1f2127)
-    static let sat = Palette.dynamic(0x4b4fd6, 0x8d90ff)
-    static let sun = Palette.dynamic(0xd93b45, 0xff6b70)
+    static var accent: Color { ThemeStore.shared.color("accent") }
+    static var accentPress: Color { ThemeStore.shared.color("accentPress") }
+    static var inc: Color { ThemeStore.shared.color("inc") }
+    static var exp: Color { ThemeStore.shared.color("exp") }
+    static var xfer: Color { ThemeStore.shared.color("xfer") }
+    static var bg: Color { ThemeStore.shared.color("bg") }
+    static var bg2: Color { ThemeStore.shared.color("bg2") }
+    static var fg: Color { ThemeStore.shared.color("fg") }
+    static var fgNote: Color { ThemeStore.shared.color("fgNote") }
+    static var fg2: Color { ThemeStore.shared.color("fg2") }
+    static var fg3: Color { ThemeStore.shared.color("fg3") }
+    static var chip: Color { ThemeStore.shared.color("chip") }
+    static var line: Color { ThemeStore.shared.color("line") }
+    static var today: Color { ThemeStore.shared.color("today") }
+    static var chrome: Color { ThemeStore.shared.color("chrome") }
+    static var sat: Color { ThemeStore.shared.color("sat") }
+    static var sun: Color { ThemeStore.shared.color("sun") }
     /// Window background around the centred panes.
-    static let desk = Palette.dynamic(0xf3f4f8, 0x0b0c0f)
+    static var desk: Color { ThemeStore.shared.color("desk") }
     static let overlay = Palette.dynamic(0x000000, 0x000000).opacity(0.35)
     /// Pie colours in slice order (same as web/js/views/stats.js).
     static let chart: [Color] = [0x2a78d6, 0xeb6834, 0x1baf7a, 0xeda100, 0xe87ba4, 0x2e9e3e, 0x6250d6, 0xe34948, 0x16a3b8, 0x9a6b3f, 0x8a93a3]
@@ -40,9 +41,9 @@ enum MB {
 
 /// Colours by transaction type, plus the chart slots.
 enum Palette {
-    static let income = MB.inc
-    static let expense = MB.exp
-    static let transfer = MB.xfer
+    static var income: Color { MB.inc }
+    static var expense: Color { MB.exp }
+    static var transfer: Color { MB.xfer }
     static let ai = dynamic(0xb13fcb, 0xd67ff0)
 
     static func color(_ type: TxType) -> Color {
@@ -69,6 +70,106 @@ enum Palette {
     }
     /// Slot colour by position; anything past the last named slot is "Other" grey (never cycled).
     static func chartColor(_ index: Int) -> Color { index < chart.count - 1 ? chart[index] : other }
+}
+
+/// Custom colours (synced in the `theme_colors` setting) and the Light / Dark / System mode (this Mac only).
+@Observable
+final class ThemeStore {
+    static let shared = ThemeStore()
+
+    private(set) var custom: [String: ThemeColors.Pair] = [:]
+    private var colors: [String: Color] = [:]
+    /// Last value seen from the server, so unchanged syncs do nothing.
+    @ObservationIgnored private var loaded = ""
+    /// Set while a local change waits to be saved, so a sync can't bring back the old value.
+    @ObservationIgnored private var dirty = false
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+
+    var mode: AppearanceMode {
+        didSet {
+            UserDefaults.standard.set(mode.rawValue, forKey: AppearanceMode.defaultsKey)
+            applyMode()
+        }
+    }
+
+    private init() {
+        mode = AppearanceMode(rawValue: UserDefaults.standard.string(forKey: AppearanceMode.defaultsKey) ?? "") ?? .system
+        rebuild()
+    }
+
+    func color(_ key: String) -> Color { colors[key] ?? .gray }
+
+    func applyMode() {
+        switch mode {
+        case .system: NSApp?.appearance = nil
+        case .light: NSApp?.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp?.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    /// Called whenever the synced settings change.
+    func load(_ json: String?) {
+        let v = json ?? ""
+        guard !dirty, v != loaded else { return }
+        loaded = v
+        let map = ThemeColors.decode(v)
+        if map != custom { custom = map; rebuild() }
+    }
+
+    /// The current value for one mode, custom or default.
+    func value(_ key: String, dark: Bool) -> UInt32 {
+        let r = ThemeColors.resolve(key, custom)
+        return (dark ? r?.dark : r?.light) ?? 0x808080
+    }
+    func isCustom(_ key: String) -> Bool { custom[key] != nil }
+
+    func set(_ key: String, dark: Bool, _ hex: UInt32?, model: AppModel) {
+        var p = custom[key] ?? ThemeColors.Pair()
+        let entry = ThemeColors.entry(key)
+        // Storing the default is the same as no custom value.
+        let value = hex.flatMap { $0 == (dark ? entry?.dark : entry?.light) ? nil : ThemeColors.string($0) }
+        if dark { p.dark = value } else { p.light = value }
+        if p.isEmpty { custom.removeValue(forKey: key) } else { custom[key] = p }
+        rebuild()
+        save(model)
+    }
+    func reset(_ key: String, model: AppModel) {
+        custom.removeValue(forKey: key)
+        rebuild()
+        save(model)
+    }
+    func resetAll(model: AppModel) {
+        custom = [:]
+        rebuild()
+        save(model)
+    }
+
+    /// Waits for the colour picker to settle, then writes the setting once.
+    private func save(_ model: AppModel) {
+        dirty = true
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            if Task.isCancelled { return }
+            let json = ThemeColors.encode(custom)
+            do {
+                try await model.updateSettings([ThemeColors.settingsKey: json])
+                loaded = json
+            } catch {
+                model.errorMessage = "Couldn't save the colours: \(error.localizedDescription)"
+            }
+            dirty = false
+        }
+    }
+
+    private func rebuild() {
+        var c: [String: Color] = [:]
+        for e in ThemeColors.all {
+            let r = ThemeColors.resolve(e.key, custom) ?? (e.light, e.dark)
+            c[e.key] = Palette.dynamic(r.light, r.dark)
+        }
+        colors = c
+    }
 }
 
 enum Fmt {

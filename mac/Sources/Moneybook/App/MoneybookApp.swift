@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Needed when launched as a bare executable (`swift run`); harmless inside the .app bundle.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        ThemeStore.shared.applyMode()
+        ThemeStore.shared.load(AppModel.shared.snapshot.settings[ThemeColors.settingsKey])
         AppModel.shared.start()
         if let dir = SnapshotRunner.directory {
             Task { await SnapshotRunner.run(model: AppModel.shared, dir: dir) }

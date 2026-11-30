@@ -19,6 +19,13 @@ struct TransactionsView: View {
                     IconButton(symbol: "magnifyingglass", help: "Search (⌘F)") { model.open(.search) }
                         .keyboardShortcut("f")
                 } right: {
+                    if model.transactionsMode == .daily {
+                        if model.selecting {
+                            HeaderTextButton(title: "Done") { model.endSelection() }
+                        } else {
+                            IconButton(symbol: "checkmark.circle", help: "Select transactions to edit them together (⌘-click a row)") { model.beginSelection() }
+                        }
+                    }
                     IconButton(symbol: "slider.horizontal.3", help: "Search") { model.open(.search) }
                 }
                 MonthSwitcher(label: yearMode ? String(model.month.year) : Fmt.monthLabel(model.month),
@@ -32,8 +39,12 @@ struct TransactionsView: View {
                 switch model.transactionsMode {
                 case .daily:
                     ScrollView {
-                        DayList(transactions: txs, addable: true, emptyText: "No transactions in \(Fmt.monthLabel(model.month))")
+                        DayList(transactions: txs, addable: !model.selecting, emptyText: "No transactions in \(Fmt.monthLabel(model.month))",
+                                selectable: true)
                             .padding(.bottom, 40)
+                    }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if model.selecting { BulkEditBar(visible: txs.map(\.id)) }
                     }
                 case .calendar: CalendarGrid(transactions: txs, period: period)
                 case .weekly: ScrollView { WeeklyList(transactions: txs, period: period).padding(.bottom, 40) }
@@ -43,6 +54,8 @@ struct TransactionsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .onChange(of: model.transactionsMode) { if model.transactionsMode != .daily { model.endSelection() } }
+        .onDisappear { model.endSelection() }
     }
 }
 

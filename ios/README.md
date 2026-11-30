@@ -58,4 +58,4 @@ xcodebuild test -project Moneybook.xcodeproj -scheme MoneybookiOS \
 ## Simulator
 
 Debug builds accept launch arguments for testing without typing a password:
-`-serverURL http://127.0.0.1:8787 -apiToken <token> -tab stats -transMode calendar -openEditor YES -panel amount -editLatest YES`.
+`-serverURL http://127.0.0.1:8787 -apiToken <token> -tab stats -transMode calendar -openEditor YES -panel amount -editLatest YES -settingsPage appearance -openAccount Cash -openSearch YES`.

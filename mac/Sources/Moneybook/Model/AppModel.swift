@@ -43,6 +43,7 @@ enum Drawer: Hashable {
     case categories(CategoryType)
     case budgetSetting
     case aiHelp
+    case appearance
 }
 
 enum ConnectionState: Equatable {
@@ -79,7 +80,9 @@ struct TransactionDraft {
 @Observable
 final class AppModel {
     // MARK: Data
-    private(set) var snapshot = Snapshot()
+    private(set) var snapshot = Snapshot() {
+        didSet { ThemeStore.shared.load(snapshot.settings[ThemeColors.settingsKey]) }
+    }
     private(set) var connection: ConnectionState = .unconfigured
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
@@ -96,6 +99,10 @@ final class AppModel {
     /// Side panels, bottom to top.
     var drawers: [Drawer] = []
     var editor: EditorRequest?
+    /// Bulk edit on the Daily list: selection mode, the selected transaction ids, and the last clicked row.
+    var selecting = false
+    var selected: Set<String> = []
+    var selectionAnchor: String?
     var errorMessage: String?
 
     // MARK: Configuration
@@ -426,6 +433,57 @@ final class AppModel {
         body["id"] = UUID().uuidString.lowercased()
         body["source"] = "app"
         return try await write({ try await $0.createTransaction(body) }, apply: { self.snapshot.upsert($0) })
+    }
+
+    // MARK: Bulk edit
+
+    /// Starts selection mode on the Daily list, optionally with one transaction already selected.
+    func beginSelection(_ id: String? = nil) {
+        selecting = true
+        selected = id.map { [$0] } ?? []
+        selectionAnchor = id
+    }
+    func endSelection() {
+        selecting = false
+        selected = []
+        selectionAnchor = nil
+    }
+    /// Click toggles one row; shift-click selects the range from the last clicked row (`order` is the list order).
+    func toggleSelection(_ id: String, extend: Bool, order: [String]) {
+        if extend, let anchor = selectionAnchor, let a = order.firstIndex(of: anchor), let b = order.firstIndex(of: id) {
+            selected.formUnion(order[min(a, b)...max(a, b)])
+        } else if selected.contains(id) {
+            selected.remove(id)
+        } else {
+            selected.insert(id)
+        }
+        selectionAnchor = id
+    }
+
+    /// PATCHes each transaction with the body `change` returns; nil skips that transaction.
+    /// Returns how many were changed and how many were skipped.
+    @discardableResult
+    func bulkUpdate(_ ids: Set<String>, _ change: (Transaction) -> [String: Any]?) async -> (changed: Int, skipped: Int) {
+        guard let client else {
+            errorMessage = "Not connected. Set the server in Settings."
+            return (0, ids.count)
+        }
+        var changed = 0, skipped = 0, failed: [String] = []
+        for id in ids {
+            guard let tx = snapshot.transactions[id], let body = change(tx) else { skipped += 1; continue }
+            do {
+                snapshot.upsert(try await client.updateTransaction(id, body))
+                changed += 1
+            } catch {
+                failed.append(error.localizedDescription)
+            }
+        }
+        if !failed.isEmpty {
+            errorMessage = "\(failed.count) of \(ids.count) couldn't be changed: \(failed[0])"
+        }
+        scheduleCacheSave()
+        Task { await self.sync() }
+        return (changed, skipped)
     }
 
     func delete(transactionIds ids: [String]) async {

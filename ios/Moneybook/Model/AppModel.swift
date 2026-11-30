@@ -16,6 +16,8 @@ struct EditorRequest: Identifiable {
     var transactionId: String?
     var type: TxType = .expense
     var day: String?
+    /// Account to start with (an account's ledger); nil uses the last or default account.
+    var accountId: String?
     /// "Copy": a new entry for today prefilled from this transaction.
     var copyOf: String?
 }
@@ -38,7 +40,9 @@ struct TransactionDraft {
 @Observable
 final class AppModel {
     // MARK: Data
-    private(set) var snapshot = Snapshot()
+    private(set) var snapshot = Snapshot() {
+        didSet { ThemeStore.shared.load(snapshot.settings[ThemeColors.settingsKey]) }
+    }
     private(set) var connection: ConnectionState = .signedOut
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
@@ -332,8 +336,8 @@ final class AppModel {
         }
     }
 
-    func newTransaction(type: TxType = .expense, day: String? = nil) {
-        editor = EditorRequest(transactionId: nil, type: type, day: day)
+    func newTransaction(type: TxType = .expense, day: String? = nil, accountId: String? = nil) {
+        editor = EditorRequest(transactionId: nil, type: type, day: day, accountId: accountId)
     }
     func edit(_ id: String) {
         editor = EditorRequest(transactionId: id)

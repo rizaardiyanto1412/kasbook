@@ -63,6 +63,9 @@ struct TransactionsTab: View {
         }
         .sheet(item: Binding(get: { daySheet.map(DayKey.init) }, set: { daySheet = $0?.id })) { DaySheet(day: $0.id) }
         .navigationDestination(isPresented: $showSearch) { SearchPage() }
+        #if DEBUG
+        .task { if UserDefaults.standard.bool(forKey: "openSearch") { showSearch = true } }
+        #endif
         .navigationDestination(for: WeekRoute.self) { WeekPage(start: $0.start) }
     }
 

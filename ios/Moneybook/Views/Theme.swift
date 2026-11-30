@@ -7,26 +7,27 @@ typealias Transaction = MoneybookCore.Transaction
 typealias Category = MoneybookCore.Category
 
 /// Moneybook's colours: ink-indigo accent, green income, red expense. Same values as web/styles.css.
+/// The user can change most of them in Settings → Appearance (`ThemeColors`); views re-render when they do.
 enum MM {
-    static let accent = dyn(0x4b4fd6, 0x7377f5)
-    static let accentPress = dyn(0x3d40bf, 0x6064e6)
-    static let inc = dyn(0x0a8559, 0x34c98e)
-    static let exp = dyn(0xd93b45, 0xff6b70)
-    static let xfer = dyn(0x5e6672, 0x9aa1ae)
-    static let bg = dyn(0xffffff, 0x16171b)
-    static let bg2 = dyn(0xf3f4f8, 0x0e0f12)
-    static let fg = dyn(0x111318, 0xf2f3f7)
-    static let fgNote = dyn(0x474d59, 0xdadde4)
-    static let fg2 = dyn(0x6b7280, 0xa1a7b3)
-    static let fg3 = dyn(0x868c98, 0x757b88)
-    static let chip = dyn(0x868c98, 0x4f5562)
-    static let line = dyn(0xdde0e7, 0x2a2d35)
-    static let today = dyn(0x4b4fd6, 0x8d90ff)
-    static let chrome = dyn(0xffffff, 0x1f2127)
-    static let tabBar = dyn(0xf3f4f8, 0x1f2127)
+    static var accent: Color { ThemeStore.shared.color("accent") }
+    static var accentPress: Color { ThemeStore.shared.color("accentPress") }
+    static var inc: Color { ThemeStore.shared.color("inc") }
+    static var exp: Color { ThemeStore.shared.color("exp") }
+    static var xfer: Color { ThemeStore.shared.color("xfer") }
+    static var bg: Color { ThemeStore.shared.color("bg") }
+    static var bg2: Color { ThemeStore.shared.color("bg2") }
+    static var fg: Color { ThemeStore.shared.color("fg") }
+    static var fgNote: Color { ThemeStore.shared.color("fgNote") }
+    static var fg2: Color { ThemeStore.shared.color("fg2") }
+    static var fg3: Color { ThemeStore.shared.color("fg3") }
+    static var chip: Color { ThemeStore.shared.color("chip") }
+    static var line: Color { ThemeStore.shared.color("line") }
+    static var today: Color { ThemeStore.shared.color("today") }
+    static var chrome: Color { ThemeStore.shared.color("chrome") }
+    static var tabBar: Color { ThemeStore.shared.color("tabBar") }
     static let tabIdle = dyn(0xa0a6b1, 0x7d8390)
-    static let sat = dyn(0x4b4fd6, 0x8d90ff)
-    static let sun = dyn(0xd93b45, 0xff6b70)
+    static var sat: Color { ThemeStore.shared.color("sat") }
+    static var sun: Color { ThemeStore.shared.color("sun") }
     static let label = dyn(0x6b7280, 0xa1a7b3)
     static let warn = dyn(0xf5a524, 0xf5a524)
     static let pressed = dyn(0xeeeefc, 0x26284a)
@@ -51,6 +52,110 @@ enum MM {
             let hex = t.userInterfaceStyle == .dark ? dark : light
             return UIColor(red: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: 1)
         })
+    }
+}
+
+/// Custom colours (synced in the `theme_colors` setting) and the Light / Dark / System mode (this iPhone only).
+@Observable
+final class ThemeStore {
+    static let shared = ThemeStore()
+
+    private(set) var custom: [String: ThemeColors.Pair] = [:]
+    private var colors: [String: Color] = [:]
+    /// Last value seen from the server, so unchanged syncs do nothing.
+    @ObservationIgnored private var loaded = ""
+    /// Set while a local change waits to be saved, so a sync can't bring back the old value.
+    @ObservationIgnored private var dirty = false
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+
+    var mode: AppearanceMode {
+        didSet {
+            UserDefaults.standard.set(mode.rawValue, forKey: AppearanceMode.defaultsKey)
+            applyMode()
+        }
+    }
+
+    private init() {
+        mode = AppearanceMode(rawValue: UserDefaults.standard.string(forKey: AppearanceMode.defaultsKey) ?? "") ?? .system
+        rebuild()
+    }
+
+    func color(_ key: String) -> Color { colors[key] ?? .gray }
+
+    /// Sets the style on every window, so sheets and full-screen covers follow too.
+    func applyMode() {
+        let style: UIUserInterfaceStyle = switch mode {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
+    }
+
+    /// Called whenever the synced settings change.
+    func load(_ json: String?) {
+        let v = json ?? ""
+        guard !dirty, v != loaded else { return }
+        loaded = v
+        let map = ThemeColors.decode(v)
+        if map != custom { custom = map; rebuild() }
+    }
+
+    /// The current value for one mode, custom or default.
+    func value(_ key: String, dark: Bool) -> UInt32 {
+        let r = ThemeColors.resolve(key, custom)
+        return (dark ? r?.dark : r?.light) ?? 0x808080
+    }
+    func isCustom(_ key: String) -> Bool { custom[key] != nil }
+
+    func set(_ key: String, dark: Bool, _ hex: UInt32?, model: AppModel) {
+        var p = custom[key] ?? ThemeColors.Pair()
+        let entry = ThemeColors.entry(key)
+        // Storing the default is the same as no custom value.
+        let value = hex.flatMap { $0 == (dark ? entry?.dark : entry?.light) ? nil : ThemeColors.string($0) }
+        if dark { p.dark = value } else { p.light = value }
+        if p.isEmpty { custom.removeValue(forKey: key) } else { custom[key] = p }
+        rebuild()
+        save(model)
+    }
+    func reset(_ key: String, model: AppModel) {
+        custom.removeValue(forKey: key)
+        rebuild()
+        save(model)
+    }
+    func resetAll(model: AppModel) {
+        custom = [:]
+        rebuild()
+        save(model)
+    }
+
+    /// Waits for the colour picker to settle, then writes the setting once.
+    private func save(_ model: AppModel) {
+        dirty = true
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            if Task.isCancelled { return }
+            let json = ThemeColors.encode(custom)
+            do {
+                try await model.updateSettings([ThemeColors.settingsKey: json])
+                loaded = json
+            } catch {
+                model.toast("Couldn't save the colours: \(error.localizedDescription)")
+            }
+            dirty = false
+        }
+    }
+
+    private func rebuild() {
+        var c: [String: Color] = [:]
+        for e in ThemeColors.all {
+            let r = ThemeColors.resolve(e.key, custom) ?? (e.light, e.dark)
+            c[e.key] = MM.dyn(r.light, r.dark)
+        }
+        colors = c
     }
 }
 
@@ -127,7 +232,12 @@ struct Icon: View {
     var size: CGFloat = 22
     init(_ name: String, size: CGFloat = 22) { self.name = name; self.size = size }
     var body: some View {
-        Image("mm.\(name)").resizable().renderingMode(.template).scaledToFit().frame(width: size, height: size)
+        // "sf:<name>" draws an SF Symbol where the app has no drawn icon.
+        if name.hasPrefix("sf:") {
+            Image(systemName: String(name.dropFirst(3))).font(.system(size: size * 0.82, weight: .light)).frame(width: size, height: size)
+        } else {
+            Image("mm.\(name)").resizable().renderingMode(.template).scaledToFit().frame(width: size, height: size)
+        }
     }
 }
 

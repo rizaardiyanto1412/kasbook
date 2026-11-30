@@ -103,6 +103,7 @@ struct DrawerContent: View {
         case .categories: SettingsPage(title: "Category", parts: [.categories])
         case .budgetSetting: BudgetSettingView()
         case .aiHelp: AIHelpView()
+        case .appearance: AppearanceView()
         }
     }
 }

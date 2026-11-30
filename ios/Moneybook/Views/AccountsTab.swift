@@ -6,6 +6,9 @@ struct AccountsTab: View {
     @Environment(AppModel.self) private var model
     @State private var editing: AccountEdit?
     @State private var showAdmin = false
+    #if DEBUG
+    @State private var debugAccount: AccountRoute?
+    #endif
 
     var body: some View {
         let s = model.snapshot
@@ -45,6 +48,15 @@ struct AccountsTab: View {
         .navigationDestination(for: AccountRoute.self) { AccountPage(accountId: $0.id) }
         .navigationDestination(isPresented: $showAdmin) { AccountsAdmin() }
         .sheet(item: $editing) { AccountEditor(edit: $0) }
+        #if DEBUG
+        // `-openAccount Cash` (launch argument) opens that account's ledger, for simulator screenshots.
+        .navigationDestination(item: $debugAccount) { AccountPage(accountId: $0.id) }
+        .task {
+            guard let name = UserDefaults.standard.string(forKey: "openAccount") else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            debugAccount = model.snapshot.sortedAccounts.first { $0.name == name }.map { AccountRoute(id: $0.id) }
+        }
+        #endif
     }
 
     private func groupHeader(_ name: String, _ sum: Double?) -> some View {
@@ -108,7 +120,7 @@ struct AccountPage: View {
                 .background(MM.chrome)
             Strip(items: [("Deposit", dep, MM.inc), ("Withdrawal", wd, MM.exp), ("Balance", bal, bal < 0 ? MM.exp : MM.fg)])
             ScrollView {
-                DayList(txs: list, accountId: accountId, emptyText: "No transactions in \(Fmt.monthLabel(ym))").padding(.bottom, 24)
+                DayList(txs: list, accountId: accountId, emptyText: "No transactions in \(Fmt.monthLabel(ym))", addable: true).padding(.bottom, 24)
             }
         }
         .background(MM.bg)

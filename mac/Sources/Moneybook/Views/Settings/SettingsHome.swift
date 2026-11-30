@@ -9,7 +9,8 @@ struct SettingsHome: View {
     private let tiles: [(String, String, Drawer?)] = [
         ("Configuration", "gearshape", .configuration), ("Accounts", "creditcard", .accountsAdmin),
         ("Budget", "chart.pie", .budgetSetting), ("Category", "list.bullet", .categories(.expense)),
-        ("Sync", "arrow.triangle.2.circlepath", nil), ("AI Assistant", "sparkles", .aiHelp),
+        ("Appearance", "paintpalette", .appearance), ("Sync", "arrow.triangle.2.circlepath", nil),
+        ("AI Assistant", "sparkles", .aiHelp),
     ]
 
     var body: some View {

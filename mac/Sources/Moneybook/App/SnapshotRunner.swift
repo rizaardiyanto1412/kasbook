@@ -69,6 +69,9 @@ enum SnapshotRunner {
         model.open(.configuration)
         await shot("11b-settings-configuration")
         model.drawers = []
+        model.open(.appearance)
+        await shot("11c-settings-appearance")
+        model.drawers = []
 
         model.section = .transactions
         model.newTransaction()
@@ -110,6 +113,10 @@ enum SnapshotRunner {
 
         NSApp.appearance = NSAppearance(named: .darkAqua)
         await shot("15-dark-daily")
+        model.beginSelection()
+        model.selected = Set(Ledger.transactions(in: model.period, model.snapshot).prefix(3).map(\.id))
+        await shot("15c-dark-bulk-select")
+        model.endSelection()
         model.section = .stats
         await shot("16-dark-stats")
         NSApp.appearance = nil
@@ -213,6 +220,14 @@ enum SelfTest {
             let transfer = try await model.save(t)
             check("create transfer", transfer.toAccountId == savings.id && transfer.categoryId == nil)
 
+            // Bulk edit: move the income to another day and account; the transfer is skipped.
+            let r = await model.bulkUpdate([created.id, transfer.id]) { tx in
+                tx.type == .transfer ? nil : ["account_id": savings.id, "date": "2026-10-07" + tx.date.dropFirst(10)]
+            }
+            let moved = model.snapshot.transactions[created.id]
+            check("bulk edit skips transfer", r.changed == 1 && r.skipped == 1)
+            check("bulk edit keeps time", moved?.date == "2026-10-07T12:34" && moved?.accountId == savings.id)
+
             try await model.removeReceipt(transactionId: created.id)
             check("remove receipt", model.snapshot.transactions[created.id]?.receipt == nil)
             await model.delete(transactionIds: [created.id, transfer.id])
@@ -252,6 +267,18 @@ enum SelfTest {
             try await model.updateSettings(["week_start": "1"])
             check("settings patch", model.snapshot.firstWeekday == 2)
             try await model.updateSettings(["week_start": oldWeek])
+
+            // Appearance: a custom colour saves to the synced setting, and a default value saves nothing.
+            let theme = ThemeStore.shared
+            theme.set("inc", dark: true, 0x00ff88, model: model)
+            theme.set("inc", dark: false, 0x0a8559, model: model)
+            try? await Task.sleep(for: .seconds(1.5))
+            let saved = ThemeColors.decode(model.snapshot.settings[ThemeColors.settingsKey])
+            check("theme colour saved", saved["inc"] == ThemeColors.Pair(light: nil, dark: "#00ff88"))
+            check("theme colour applied", theme.value("inc", dark: true) == 0x00ff88 && theme.isCustom("inc"))
+            theme.resetAll(model: model)
+            try? await Task.sleep(for: .seconds(1.5))
+            check("theme reset", (model.snapshot.settings[ThemeColors.settingsKey] ?? "").isEmpty && !theme.isCustom("inc"))
 
             let result = await model.testConnection(server: model.serverURL, token: "wrong")
             if case .failure(let e) = result { check("bad token rejected (\(e.localizedDescription))", true) } else { check("bad token rejected", false) }

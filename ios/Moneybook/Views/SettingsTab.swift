@@ -4,7 +4,7 @@ import SwiftUI
 /// Settings tab: the icon grid (web/js/views/more.js).
 struct SettingsTab: View {
     @Environment(AppModel.self) private var model
-    enum Page: Hashable { case configuration, accounts, budgets, categories(CategoryType) }
+    enum Page: Hashable { case configuration, appearance, accounts, budgets, categories(CategoryType) }
     @State private var page: Page?
     @State private var sheet: SheetKind?
     @State private var pickCategoryType = false
@@ -13,8 +13,8 @@ struct SettingsTab: View {
     enum SheetKind: String, Identifiable { case ai, backup, password, deleteAccount; var id: String { rawValue } }
 
     private let grid: [(String, String, String)] = [
-        ("config", "Configuration", "gear"), ("accounts", "Accounts", "accounts"), ("budgets", "Budget", "budget"), ("cats", "Category", "list"),
-        ("sync", "Sync", "refresh"), ("ai", "AI Assistant", "sparkle"), ("backup", "Backup", "download"), ("password", "Password", "lock"),
+        ("config", "Configuration", "gear"), ("appearance", "Appearance", "sf:paintpalette"), ("accounts", "Accounts", "accounts"),
+        ("budgets", "Budget", "budget"), ("cats", "Category", "list"), ("sync", "Sync", "refresh"), ("ai", "AI Assistant", "sparkle"), ("backup", "Backup", "download"), ("password", "Password", "lock"),
         ("logout", "Log out", "logout"), ("delete", "Delete account", "trash"),
     ]
 
@@ -49,6 +49,7 @@ struct SettingsTab: View {
         .navigationDestination(item: $page) { p in
             switch p {
             case .configuration: ConfigurationPage()
+            case .appearance: AppearancePage()
             case .accounts: AccountsAdmin()
             case .budgets: BudgetSettings()
             case .categories(let t): CategoriesPage(type: t)
@@ -67,6 +68,9 @@ struct SettingsTab: View {
                 page = .categories(v == "income" ? .income : .expense)
             }
         }
+        #if DEBUG
+        .task { if UserDefaults.standard.string(forKey: "settingsPage") == "appearance" { page = .appearance } }
+        #endif
         .confirmationDialog("Log out?", isPresented: $confirmLogout, titleVisibility: .visible) {
             Button("Log out", role: .destructive) { model.signOut() }
         } message: { Text("You'll need to sign in again on this device.") }
@@ -92,6 +96,7 @@ struct SettingsTab: View {
     private func tap(_ key: String) {
         switch key {
         case "config": page = .configuration
+        case "appearance": page = .appearance
         case "accounts": page = .accounts
         case "budgets": page = .budgets
         case "cats": pickCategoryType = true
@@ -105,6 +110,154 @@ struct SettingsTab: View {
         case "delete": sheet = .deleteAccount
         default: confirmLogout = true
         }
+    }
+}
+
+// MARK: - Appearance
+
+/// Light / Dark / System for this iPhone, and every app colour for both modes.
+/// Colours sync to the Mac app through the `theme_colors` setting.
+struct AppearancePage: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmReset = false
+
+    var body: some View {
+        @Bindable var theme = ThemeStore.shared
+        let entries = ThemeColors.entries(for: .ios)
+        VStack(spacing: 0) {
+            PageHeader(title: "Appearance")
+            ScrollView {
+                VStack(spacing: 0) {
+                    SectionTitle("Mode")
+                    Picker("Mode", selection: $theme.mode) {
+                        ForEach(AppearanceMode.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    Text("Applies to this iPhone only.")
+                        .font(.system(size: 12)).foregroundStyle(MM.fg2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 28).padding(.top, 6).padding(.bottom, 10)
+                    SectionTitle("Preview")
+                    preview
+                    ForEach(ThemeColors.sections, id: \.self) { section in
+                        let rows = entries.filter { $0.section == section }
+                        HStack(spacing: 0) {
+                            SectionTitle(section)
+                            Text("Light").frame(width: 52)
+                            Text("Dark").frame(width: 52)
+                            Color.clear.frame(width: 40)
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(MM.fg3)
+                        .padding(.trailing, 16)
+                        .padding(.top, 10)
+                        VStack(spacing: 0) {
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { i, e in
+                                ThemeColorRow(entry: e)
+                                if i < rows.count - 1 { Hairline().padding(.leading, 16) }
+                            }
+                        }
+                        .background(MM.bg, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 14)
+                    }
+                    Text("Colours sync to Kasbook on your Mac.")
+                        .font(.system(size: 12)).foregroundStyle(MM.fg2)
+                        .padding(.top, 16)
+                    Button("Reset all colours", role: .destructive) { confirmReset = true }
+                        .disabled(theme.custom.isEmpty)
+                        .padding(.vertical, 14)
+                        .padding(.bottom, 20)
+                }
+            }
+            .background(MM.bg2)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .confirmationDialog("Reset all colours to the defaults?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Reset", role: .destructive) { ThemeStore.shared.resetAll(model: model) }
+        } message: {
+            Text("This also resets them on your Mac.")
+        }
+    }
+
+    /// A day header and three rows, drawn with the current colours.
+    private var preview: some View {
+        VStack(spacing: 0) {
+            DayHeader(day: Periods.today(), income: 150_000, expense: 42_500)
+                .background(MM.bg)
+            sample("Bonus", "Salary", "Bank", 150_000, MM.inc)
+            Line()
+            sample("Food", "Lunch", "Cash", 42_500, MM.exp)
+            Line()
+            sample("Transfer", "Bank → Cash", "", 200_000, MM.xfer)
+            MM.bg2.frame(height: 10)
+        }
+        .background(MM.bg)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(MM.line, lineWidth: 1))
+        .padding(.horizontal, 14)
+        .allowsHitTesting(false)
+    }
+
+    private func sample(_ cat: String, _ note: String, _ acc: String, _ amount: Double, _ color: Color) -> some View {
+        HStack(spacing: 8) {
+            Text(cat).font(.system(size: 13)).foregroundStyle(MM.fg3).frame(width: 70, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(note).font(.system(size: 15)).foregroundStyle(MM.fgNote)
+                if !acc.isEmpty { Text(acc).font(.system(size: 12.5)).foregroundStyle(MM.fg3) }
+            }
+            Spacer()
+            Text(Fmt.money(amount, model.currency)).font(.system(size: 15).monospacedDigit()).foregroundStyle(color)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8)
+    }
+}
+
+/// One colour: name, a picker for light mode, a picker for dark mode, and reset.
+private struct ThemeColorRow: View {
+    @Environment(AppModel.self) private var model
+    var entry: ThemeColors.Entry
+
+    var body: some View {
+        let theme = ThemeStore.shared
+        HStack(spacing: 0) {
+            Text(entry.label).font(.system(size: 15)).foregroundStyle(MM.fg).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 8)
+            picker(dark: false).frame(width: 52)
+            picker(dark: true).frame(width: 52)
+            Button { theme.reset(entry.key, model: model) } label: {
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 13, weight: .semibold))
+                    .frame(width: 40, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(MM.fg2)
+            .opacity(theme.isCustom(entry.key) ? 1 : 0)
+            .disabled(!theme.isCustom(entry.key))
+            .accessibilityLabel("Reset \(entry.label)")
+        }
+        .padding(.leading, 16)
+        .frame(minHeight: 48)
+    }
+
+    private func picker(dark: Bool) -> some View {
+        let theme = ThemeStore.shared
+        let binding = Binding<Color>(
+            get: { Self.color(theme.value(entry.key, dark: dark)) },
+            set: { theme.set(entry.key, dark: dark, Self.hex($0), model: model) }
+        )
+        return ColorPicker("\(entry.label), \(dark ? "dark" : "light") mode", selection: binding, supportsOpacity: false)
+            .labelsHidden()
+    }
+
+    static func color(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255)
+    }
+
+    static func hex(_ c: Color) -> UInt32? {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        func v(_ x: CGFloat) -> UInt32 { UInt32((min(max(x, 0), 1) * 255).rounded()) }
+        return v(r) << 16 | v(g) << 8 | v(b)
     }
 }
 

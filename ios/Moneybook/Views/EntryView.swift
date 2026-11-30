@@ -568,7 +568,7 @@ struct EntryView: View {
         type = request.type
         date = request.day ?? Periods.today()
         time = hm(now)
-        accountId = defaultAccount(s)
+        accountId = request.accountId.flatMap { s.accounts[$0] == nil ? nil : $0 } ?? defaultAccount(s)
         if let id = request.copyOf, let t = s.transactions[id] {
             type = t.type; accountId = t.accountId; toAccountId = t.toAccountId ?? ""; categoryId = t.categoryId ?? ""
             amount = Self.plain(t.amount); note = t.note; memo = t.memo

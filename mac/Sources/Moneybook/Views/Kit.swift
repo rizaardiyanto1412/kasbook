@@ -254,11 +254,14 @@ struct DayList: View {
     var emptyText = "No transactions"
     /// Width of the category column (150 on the main list, 96 in side panels).
     var categoryWidth: CGFloat = 150
+    /// Rows can be selected for bulk edit (the main Daily list only).
+    var selectable = false
     @UIState private var pendingDelete: [String] = []
 
     var body: some View {
         let groups = Ledger.groupByDay(transactions)
         let balances = accountId.map { Ledger.runningBalances(accountId: $0, model.snapshot) }
+        let order = selectable ? groups.flatMap { $0.transactions.map(\.id) } : []
         if groups.isEmpty {
             MBEmpty(text: emptyText)
         } else {
@@ -267,7 +270,8 @@ struct DayList: View {
                     if i > 0 { MB.bg2.frame(height: 8).bottomLine() }
                     DayHeaderRow(day: g.day, totals: dayTotals(g), addable: addable, accountId: accountId)
                     ForEach(g.transactions) { tx in
-                        TxRow(tx: tx, accountId: accountId, balance: balances?[tx.id], categoryWidth: categoryWidth, pendingDelete: $pendingDelete)
+                        TxRow(tx: tx, accountId: accountId, balance: balances?[tx.id], categoryWidth: categoryWidth,
+                              selectable: selectable, order: order, pendingDelete: $pendingDelete)
                     }
                     MB.line.frame(height: 1)
                 }
@@ -277,6 +281,7 @@ struct DayList: View {
                 Button("Delete", role: .destructive) {
                     let ids = pendingDelete
                     pendingDelete = []
+                    model.selected.subtract(ids)
                     Task { await model.delete(transactionIds: ids) }
                 }
                 Button("Cancel", role: .cancel) { pendingDelete = [] }
@@ -343,6 +348,9 @@ struct TxRow: View {
     /// The account's balance right after this transaction, shown under the amount in an account's ledger.
     var balance: Double?
     var categoryWidth: CGFloat = 150
+    var selectable = false
+    /// Row ids in list order, for shift-click ranges.
+    var order: [String] = []
     @Binding var pendingDelete: [String]
 
     var body: some View {
@@ -353,7 +361,16 @@ struct TxRow: View {
         let accLine = tx.type == .transfer ? "\(acc) → \(s.accounts[tx.toAccountId ?? ""]?.name ?? "?")" : acc
         let title = !tx.note.isEmpty ? tx.note : tx.type == .transfer ? accLine : ""
         let second = !tx.note.isEmpty || tx.type != .transfer ? accLine : ""
+        let selecting = selectable && model.selecting
+        let isSelected = selecting && model.selected.contains(tx.id)
         HStack(spacing: 8) {
+            if selecting {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(isSelected ? MB.accent : MB.fg3)
+                    .frame(width: 24)
+                    .accessibilityLabel(isSelected ? "Selected" : "Not selected")
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(tx.type == .transfer ? "Transfer" : (root ?? cat)?.name ?? "Uncategorized").lineLimit(1)
                 if tx.type != .transfer, let cat, let root, cat.id != root.id { Text(cat.name).lineLimit(1) }
@@ -387,13 +404,31 @@ struct TxRow: View {
         .padding(.horizontal, categoryWidth < 120 ? 18 : 24)
         .padding(.vertical, categoryWidth < 120 ? 9 : 10)
         .frame(minHeight: 47)
+        .background(isSelected ? MB.accent.opacity(0.12) : .clear)
         .rowHover()
-        .onTapGesture { model.edit(tx.id) }
+        .onTapGesture { click() }
         .contextMenu {
-            Button("Edit…") { model.edit(tx.id) }
-            Button("Duplicate") { model.duplicate(tx.id) }
-            Divider()
-            Button("Delete…", role: .destructive) { pendingDelete = [tx.id] }
+            if isSelected && model.selected.count > 1 {
+                Button("Delete \(model.selected.count) Selected…", role: .destructive) { pendingDelete = Array(model.selected) }
+            } else {
+                Button("Edit…") { model.edit(tx.id) }
+                Button("Duplicate") { model.duplicate(tx.id) }
+                if selectable && !model.selecting { Button("Select") { model.beginSelection(tx.id) } }
+                Divider()
+                Button("Delete…", role: .destructive) { pendingDelete = [tx.id] }
+            }
+        }
+    }
+
+    /// Click edits; in selection mode it toggles (shift extends). ⌘-click starts selection.
+    private func click() {
+        let flags = NSEvent.modifierFlags
+        if selectable && model.selecting {
+            model.toggleSelection(tx.id, extend: flags.contains(.shift), order: order)
+        } else if selectable && flags.contains(.command) {
+            model.beginSelection(tx.id)
+        } else {
+            model.edit(tx.id)
         }
     }
 

@@ -78,6 +78,9 @@ struct DayHeader: View {
     var day: String
     var income: Double
     var expense: Double
+    /// Tapping the header starts a new entry on this day (and in this account, when set).
+    var addable = false
+    var accountId: String?
 
     var body: some View {
         let p = Fmt.ymd(day)
@@ -102,6 +105,10 @@ struct DayHeader: View {
         .padding(.vertical, 6)
         .frame(minHeight: 50)
         .overlay(alignment: .bottom) { Line() }
+        .contentShape(Rectangle())
+        .onTapGesture { if addable { model.newTransaction(day: day, accountId: accountId) } }
+        .accessibilityAddTraits(addable ? .isButton : [])
+        .accessibilityHint(addable ? "Adds a transaction on this day" : "")
     }
 
     private func amount(_ v: Double, _ c: Color) -> some View {
@@ -116,6 +123,8 @@ struct DayList: View {
     var txs: [Transaction]
     var accountId: String?
     var emptyText = "No transactions"
+    /// Tapping a day header adds a transaction on that day.
+    var addable = false
 
     var body: some View {
         if txs.isEmpty {
@@ -127,7 +136,7 @@ struct DayList: View {
                     if i > 0 { MM.bg2.frame(height: 10) }
                     let t = totals(g.transactions)
                     VStack(spacing: 0) {
-                        DayHeader(day: g.day, income: t.income, expense: t.expense)
+                        DayHeader(day: g.day, income: t.income, expense: t.expense, addable: addable, accountId: accountId)
                         ForEach(Array(g.transactions.enumerated()), id: \.element.id) { j, tx in
                             TxRow(tx: tx, accountId: accountId, balance: balances?[tx.id])
                             if j < g.transactions.count - 1 { Line() }
