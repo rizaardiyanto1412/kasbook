@@ -250,7 +250,12 @@ final class AppModel {
                 // Signed out or switched servers while we were waiting.
                 guard client.token == token, client.baseURL == self.client?.baseURL else { return }
                 let monthStart = snapshot.monthStartDay
-                if snapshot.merge(delta) {
+                // Merge into a copy: writing `snapshot` redraws every view that reads it,
+                // so a sync that brings nothing new must not touch it.
+                var next = snapshot
+                let changed = next.merge(delta)
+                if changed || next.cursor != snapshot.cursor { snapshot = next }
+                if changed {
                     scheduleCacheSave()
                     if wasEmpty || monthStart != snapshot.monthStartDay {
                         month = Periods.yearMonth(containing: Periods.today(), startDay: snapshot.monthStartDay)

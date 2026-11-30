@@ -575,8 +575,10 @@ struct EntryView: View {
             return
         }
         // New entries start the walk at the category (or "To" for transfers), like the app.
-        Task {
-            try? await Task.sleep(for: .milliseconds(380))
+        // The panel is there from the start and slides up with the form, so there is no wait.
+        var instant = SwiftUI.Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) {
             showPanel(type == .transfer ? .to : categoryId.isEmpty ? .category : .amount)
             #if DEBUG
             if let p = UserDefaults.standard.string(forKey: "panel") { showPanel(Panel(rawValue: p)); amount = "25000" }

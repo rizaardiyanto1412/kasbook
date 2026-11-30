@@ -20,6 +20,14 @@ targets:
     type: application
     platform: iOS
     sources: [Moneybook]
+    # Lets the app's own animations and scrolling run at 120 Hz on ProMotion screens (not capped at 60 Hz).
+    info:
+      path: Moneybook/Info.plist
+      properties:
+        CADisableMinimumFrameDurationOnPhone: true
+        # Keep the version numbers driven by MARKETING_VERSION / CURRENT_PROJECT_VERSION.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     dependencies:
       - package: MoneybookKit
         product: MoneybookCore
@@ -64,6 +72,7 @@ schemes:
         TEST_SERVER: $(TEST_SERVER)
         TEST_TOKEN: $(TEST_TOKEN)
         SHOT_DIR: $(SHOT_DIR)
+        PERF_WALK: $(PERF_WALK)
         CHECK_DEFAULT_SERVER: $(CHECK_DEFAULT_SERVER)
         STORE_TOKEN: $(STORE_TOKEN)
         STORE_SERVER: $(STORE_SERVER)

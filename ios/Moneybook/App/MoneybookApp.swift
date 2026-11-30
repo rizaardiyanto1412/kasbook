@@ -149,6 +149,7 @@ struct TabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("tab.\(t.rawValue)")
     }
 }
 
