@@ -44,8 +44,13 @@ struct RootView: View {
                                 .allowsHitTesting(tab == t)
                         }
                     }
-                    TabBar(selection: $tab) { resets[$0, default: 0] += 1 }
+                    if model.selecting {
+                        BulkEditBar().transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else {
+                        TabBar(selection: $tab) { resets[$0, default: 0] += 1 }
+                    }
                 }
+                .onChange(of: tab) { model.endSelection() }
                 // The keyboard covers the tab bar, as in other iPhone apps; pages still move their own content up.
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .fullScreenCover(item: $model.editor) { EntryView(request: $0) }

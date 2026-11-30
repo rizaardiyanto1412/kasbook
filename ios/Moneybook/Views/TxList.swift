@@ -1,5 +1,6 @@
 import MoneybookCore
 import SwiftUI
+import UIKit
 
 /// One transaction: category column (name over subcategory), note over account, amount.
 struct TxRow: View {
@@ -9,9 +10,13 @@ struct TxRow: View {
     var accountId: String?
     /// The account's balance right after this transaction, shown under the amount in an account's ledger.
     var balance: Double?
+    /// Set by a long press, so the tap that ends it doesn't also toggle the row.
+    @State private var suppressTap = false
 
     var body: some View {
         let s = model.snapshot
+        let selecting = model.selecting
+        let isSelected = selecting && model.selected.contains(tx.id)
         let cat = s.categories[tx.categoryId ?? ""]
         let root = s.rootCategory(tx.categoryId)
         let sub = root != nil && cat != nil && root!.id != cat!.id ? cat!.name : nil
@@ -20,8 +25,14 @@ struct TxRow: View {
         let catName = tx.type == .transfer ? "Transfer" : (root?.name ?? cat?.name ?? "")
         let title = !tx.note.isEmpty ? tx.note : tx.type == .transfer ? accLine : ""
         let second = !tx.note.isEmpty || tx.type != .transfer ? accLine : ""
-        Button { model.edit(tx.id) } label: {
+        Button { tap() } label: {
             HStack(spacing: 8) {
+                if selecting {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 21))
+                        .foregroundStyle(isSelected ? MM.accent : MM.fg3)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(catName).lineLimit(1)
                     if let sub, tx.type != .transfer { Text(sub).lineLimit(1) }
@@ -61,9 +72,30 @@ struct TxRow: View {
             .padding(.trailing, 16)
             .padding(.vertical, 9)
             .frame(minHeight: 56)
+            .background(isSelected ? MM.accent.opacity(0.13) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in startSelecting() })
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction(named: selecting ? "Toggle selection" : "Select") { selecting ? model.toggleSelection(tx.id) : model.beginSelection(tx.id) }
+    }
+
+    private func tap() {
+        if suppressTap { suppressTap = false; return }
+        if model.selecting { model.toggleSelection(tx.id) } else { model.edit(tx.id) }
+    }
+
+    /// Long press starts selection with this row, like Photos and Mail.
+    private func startSelecting() {
+        guard !model.selecting else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation(.easeOut(duration: 0.2)) { model.beginSelection(tx.id) }
+        suppressTap = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            suppressTap = false
+        }
     }
 
     private var amountColor: Color {
@@ -81,6 +113,8 @@ struct DayHeader: View {
     /// Tapping the header starts a new entry on this day (and in this account, when set).
     var addable = false
     var accountId: String?
+    /// The day's transactions; in selection mode a tap selects or clears all of them.
+    var ids: [String] = []
 
     var body: some View {
         let p = Fmt.ymd(day)
@@ -106,9 +140,15 @@ struct DayHeader: View {
         .frame(minHeight: 50)
         .overlay(alignment: .bottom) { Line() }
         .contentShape(Rectangle())
-        .onTapGesture { if addable { model.newTransaction(day: day, accountId: accountId) } }
-        .accessibilityAddTraits(addable ? .isButton : [])
-        .accessibilityHint(addable ? "Adds a transaction on this day" : "")
+        .onTapGesture {
+            if model.selecting {
+                if Set(ids).isSubset(of: model.selected) { model.selected.subtract(ids) } else { model.selected.formUnion(ids) }
+            } else if addable {
+                model.newTransaction(day: day, accountId: accountId)
+            }
+        }
+        .accessibilityAddTraits(addable || model.selecting ? .isButton : [])
+        .accessibilityHint(model.selecting ? "Selects every transaction on this day" : addable ? "Adds a transaction on this day" : "")
     }
 
     private func amount(_ v: Double, _ c: Color) -> some View {
@@ -136,7 +176,8 @@ struct DayList: View {
                     if i > 0 { MM.bg2.frame(height: 10) }
                     let t = totals(g.transactions)
                     VStack(spacing: 0) {
-                        DayHeader(day: g.day, income: t.income, expense: t.expense, addable: addable, accountId: accountId)
+                        DayHeader(day: g.day, income: t.income, expense: t.expense, addable: addable, accountId: accountId,
+                                  ids: g.transactions.map(\.id))
                         ForEach(Array(g.transactions.enumerated()), id: \.element.id) { j, tx in
                             TxRow(tx: tx, accountId: accountId, balance: balances?[tx.id])
                             if j < g.transactions.count - 1 { Line() }

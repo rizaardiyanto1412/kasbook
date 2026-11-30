@@ -51,6 +51,9 @@ final class AppModel {
     var month: YearMonth
     var editor: EditorRequest?
     var errorMessage: String?
+    /// Bulk edit: long-press a transaction to start selecting, then change or delete them together.
+    var selecting = false
+    var selected: Set<String> = []
     /// Short confirmation shown at the top of the screen ("Saved").
     private(set) var toastMessage: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -369,6 +372,60 @@ final class AppModel {
         body["id"] = UUID().uuidString.lowercased()
         body["source"] = "app"
         return try await write({ try await $0.createTransaction(body) }, apply: { self.snapshot.upsert($0) })
+    }
+
+    // MARK: Bulk edit
+
+    func beginSelection(_ id: String) {
+        selecting = true
+        selected = [id]
+    }
+    func endSelection() {
+        selecting = false
+        selected = []
+    }
+    func toggleSelection(_ id: String) {
+        if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
+    }
+
+    /// PATCHes each transaction with the body `change` returns; nil skips that transaction.
+    /// Returns how many were changed and how many were skipped.
+    @discardableResult
+    func bulkUpdate(_ ids: Set<String>, _ change: (Transaction) -> [String: Any]?) async -> (changed: Int, skipped: Int) {
+        guard let client else {
+            errorMessage = "You're signed out."
+            return (0, ids.count)
+        }
+        var changed = 0, skipped = 0, failed: [String] = []
+        for id in ids {
+            guard let tx = snapshot.transactions[id], let body = change(tx) else { skipped += 1; continue }
+            do {
+                snapshot.upsert(try await client.updateTransaction(id, body))
+                changed += 1
+            } catch {
+                failed.append(error.localizedDescription)
+            }
+        }
+        if !failed.isEmpty { errorMessage = "\(failed.count) of \(ids.count) couldn't be changed: \(failed[0])" }
+        scheduleCacheSave()
+        Task { await self.sync() }
+        return (changed, skipped)
+    }
+
+    func delete(transactionIds ids: Set<String>) async {
+        guard let client else { return }
+        var failed = 0
+        for id in ids {
+            do {
+                try await client.deleteTransaction(id)
+                snapshot.transactions.removeValue(forKey: id)
+            } catch {
+                failed += 1
+            }
+        }
+        if failed > 0 { errorMessage = "\(failed) of \(ids.count) couldn't be deleted." }
+        scheduleCacheSave()
+        Task { await self.sync() }
     }
 
     func delete(transactionId id: String) async {

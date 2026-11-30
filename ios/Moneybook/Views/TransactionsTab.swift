@@ -55,7 +55,7 @@ struct TransactionsTab: View {
             }
             .simultaneousGesture(swipe)
         }
-        .overlay(alignment: .bottomTrailing) { Fab { model.newTransaction(day: newEntryDay) } }
+        .overlay(alignment: .bottomTrailing) { if !model.selecting { Fab { model.newTransaction(day: newEntryDay) } } }
         .onChange(of: mode) { old, new in
             UserDefaults.standard.set(new.rawValue, forKey: "transMode")
             if new == .monthly { year = model.month.year }
