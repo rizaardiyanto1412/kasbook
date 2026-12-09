@@ -71,7 +71,7 @@ struct TransactionsTab: View {
 
     @ViewBuilder private func content(list: [Transaction], range: Period) -> some View {
         switch mode {
-        case .daily: DayList(txs: list, emptyText: "No transactions in \(Fmt.monthLabel(model.month))")
+        case .daily: DayList(txs: list, emptyText: "No transactions in \(Fmt.monthLabel(model.month))", addable: true)
         case .calendar: CalendarGrid(period: range, txs: list, height: listHeight) { daySheet = $0 }
         case .weekly: WeeklyList(period: range, txs: list)
         case .monthly: MonthlyList(year: year) { ym in
@@ -291,7 +291,7 @@ struct WeekPage: View {
             ScrollView {
                 VStack(spacing: 0) {
                     Strip(items: Strip.incExpTotal(Ledger.totals(list)))
-                    DayList(txs: list, emptyText: "Nothing this week").padding(.bottom, 24)
+                    DayList(txs: list, emptyText: "Nothing this week", addable: true).padding(.bottom, 24)
                 }
             }
         }
