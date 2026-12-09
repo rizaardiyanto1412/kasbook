@@ -120,10 +120,16 @@ struct AccountPage: View {
                 .background(MM.chrome)
             Strip(items: [("Deposit", dep, MM.inc), ("Withdrawal", wd, MM.exp), ("Balance", bal, bal < 0 ? MM.exp : MM.fg)])
             ScrollView {
-                DayList(txs: list, accountId: accountId, emptyText: "No transactions in \(Fmt.monthLabel(ym))", addable: true).padding(.bottom, 24)
+                DayList(txs: list, accountId: accountId, emptyText: "No transactions in \(Fmt.monthLabel(ym))", addable: true).padding(.bottom, 90)
             }
         }
         .background(MM.bg)
+        .overlay(alignment: .bottomTrailing) {
+            if !model.selecting {
+                // A new entry starts in this account, on today when this month is shown, else on the month's first day.
+                Fab { model.newTransaction(day: p.contains(Periods.today()) ? nil : p.from, accountId: accountId) }
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { ym = model.currentMonth }
         .sheet(item: $editing) { AccountEditor(edit: $0) }

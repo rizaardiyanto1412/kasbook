@@ -774,7 +774,16 @@ struct DateTimeSheet: View {
     @Binding var date: String
     @Binding var time: String
     @Environment(\.dismiss) private var dismiss
-    @State private var value = Date()
+    @State private var value: Date
+
+    /// The start value is set here, not in onAppear: a change in onAppear fires the date's
+    /// onChange, which closed the sheet as soon as it opened.
+    init(kind: EntryView.PickerKind, date: Binding<String>, time: Binding<String>) {
+        self.kind = kind
+        _date = date
+        _time = time
+        _value = State(initialValue: Periods.parseStamp("\(date.wrappedValue)T\(time.wrappedValue)") ?? Date())
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -790,7 +799,6 @@ struct DateTimeSheet: View {
             Spacer(minLength: 0)
         }
         .background(MM.bg)
-        .onAppear { value = Periods.parseStamp("\(date)T\(time)") ?? Date() }
     }
 
     private func apply() {
